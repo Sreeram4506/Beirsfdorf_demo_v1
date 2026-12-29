@@ -120,7 +120,7 @@ export function createApp({ library, uploads, answerChat = answer, settings = re
   // Streams one JSON event per line.
   app.post('/api/chat', express.json({ limit: '2mb' }), async (req, res) => {
     const { messages } = parse(chatBody, req.body);
-    if (!publicSettings(settings).enabled) throw new InputError('Written answers are off. Add OPENAI_API_KEY to the app\'s settings, then restart the app.');
+    if (!publicSettings(settings).enabled) throw new InputError('Written answers are off.');
     const abort = new AbortController();
     res.on('close', () => abort.abort());
     res.type('application/x-ndjson');

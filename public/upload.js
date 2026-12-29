@@ -1,4 +1,4 @@
-import { $, count, documentLink, el, getJson, icon, readingNote, request, tile } from './shared.js';
+import { $, count, documentLink, el, icon, readingNote, request, tile } from './shared.js';
 
 const PARALLEL_UPLOADS = 6;
 const PART_BYTES = 4 * 1024 * 1024; // The same as in server/uploads.js.
@@ -128,14 +128,7 @@ async function upload(gather) {
   }
 }
 
-async function showPrivacy() {
-  const { enabled, isLocal, host } = await getJson('/api/settings');
-  if (!enabled || isLocal) return;
-  $('upload-privacy').textContent = `Pictures and scanned pages are sent to ${host === 'api.openai.com' ? 'OpenAI' : host} to read their text. Other files are read without it.`;
-}
-
 export function startUpload() {
-  showPrivacy().catch(() => { $('upload-privacy').textContent = 'Pictures and scanned pages may be sent to an AI service to read their text.'; });
   const drop = $('drop');
   for (const [button, input] of [['pick-files', 'files-input'], ['pick-folder', 'folder-input'], ['pick-zip', 'zip-input']]) {
     $(button).addEventListener('click', () => $(input).click());

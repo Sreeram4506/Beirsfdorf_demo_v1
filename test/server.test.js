@@ -11,7 +11,7 @@ import { cleanPath } from '../server/paths.js';
 import { docx } from './synthetic.js';
 
 let mongo, database, library, server, base;
-const settings = { apiKey: '<TEST_KEY>', model: 'test-model', host: 'api.openai.com', isLocal: false };
+const settings = { apiKey: '<TEST_KEY>', model: 'test-model' };
 const quietAnswer = async ({ messages, onEvent }) => onEvent({ type: 'text', text: `echo ${messages.at(-1).content}` });
 
 before(async () => {
@@ -53,9 +53,9 @@ test('stores parallel uploads of identical files once', async () => {
   assert.equal(await database.db.collection('files.files').countDocuments({ _id: sha256 }), 1);
 });
 
-test('reports the AI settings without the key', async () => {
+test('tells the page only whether written answers are on', async () => {
   const text = await (await call('/api/settings')).text();
-  assert.deepEqual(JSON.parse(text), { enabled: true, model: 'test-model', host: 'api.openai.com', isLocal: false });
+  assert.deepEqual(JSON.parse(text), { enabled: true });
 });
 
 test('keeps a Word table row together', async () => {
@@ -132,4 +132,11 @@ test('chunks long text without losing any', () => {
   const chunks = toChunks([...lines, { label: '', text: 'y'.repeat(5000) }]);
   assert.ok(chunks.every((c) => c.text.length <= 1200));
   assert.equal(chunks.map((c) => c.text).join('').replace(/\n/g, '').length, lines.reduce((n, l) => n + l.text.length, 5000));
+});
+
+test('the pages never name the service that writes answers', async () => {
+  const { readdir, readFile } = await import('node:fs/promises');
+  const folder = new URL('../public/', import.meta.url);
+  const files = (await readdir(folder)).filter((name) => /\.(html|js|css)$/.test(name));
+  for (const name of files) assert.doesNotMatch(await readFile(new URL(name, folder), 'utf8'), /openai/i, name);
 });

@@ -198,18 +198,15 @@ async function ask(question) {
   }
 }
 
-const showMode = (text) => $('ask-mode').replaceChildren(icon(settings.enabled ? 'lock' : 'info'), el('span', {}, text));
-
-function modeText() {
-  if (!settings.enabled) return 'For written answers, an OpenAI key has to be added to the app’s settings.';
-  if (settings.isLocal) return `Written by ${settings.model} on ${settings.canSignOut ? 'the server that runs Repoans' : 'this computer'}.`;
-  return `Your question and matching passages are sent to ${settings.host === 'api.openai.com' ? 'OpenAI' : settings.host}.`;
+function showMode(text) {
+  $('ask-mode').hidden = !text;
+  $('ask-mode').replaceChildren(...(text ? [icon('info'), el('span', {}, text)] : []));
 }
 
 async function loadSettings() {
   settings = await getJson('/api/settings');
   $('sign-out').hidden = !settings.canSignOut;
-  showMode(modeText());
+  showMode(settings.enabled ? '' : 'Written answers are off. Questions show the best matching passages.');
 }
 
 function fillQuestion(text) {

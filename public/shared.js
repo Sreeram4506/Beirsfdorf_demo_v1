@@ -51,7 +51,7 @@ export function formatSize(bytes) {
   return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 }
 
-export const SCAN_NOTE = 'Read from a scan by AI. Check numbers against the original.';
+export const SCAN_NOTE = 'Read from a scan. Check numbers against the original.';
 
 export function readingNote({ status, unreadPages, scanned }) {
   if (status !== 'ready') return unreadPages ? 'Its pictures could not be read this time. Upload it again to retry.' : STATUS_NOTES[status];

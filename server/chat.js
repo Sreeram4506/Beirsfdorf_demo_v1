@@ -40,17 +40,15 @@ const listInput = z.object({ folder: z.string().nullish() });
 
 export function readSettings(env = process.env) {
   const baseURL = env.OPENAI_BASE_URL || undefined;
-  const host = baseURL ? new URL(baseURL).hostname : 'api.openai.com';
   return {
     baseURL,
     model: env.OPENAI_MODEL || DEFAULT_MODEL,
     apiKey: env.OPENAI_API_KEY || (baseURL ? 'not-needed' : ''),
-    host,
-    isLocal: ['localhost', '127.0.0.1', '[::1]'].includes(host),
   };
 }
 
-export const publicSettings = ({ apiKey, model, host, isLocal }) => ({ enabled: Boolean(apiKey), model, host, isLocal });
+// The page only needs to know whether written answers are on, not which service writes them.
+export const publicSettings = ({ apiKey }) => ({ enabled: Boolean(apiKey) });
 
 function createTools(library, onEvent) {
   const numbers = new Map(); // passage id -> number, shared by every search in this answer
@@ -122,11 +120,11 @@ export async function answer({ library, messages, onEvent, signal, settings = re
   return onEvent({ type: 'error', message: 'The search took too many steps. Ask a narrower question.' });
 }
 
+// Shown to users, so it never names the service. The server log has the error's name, status and code.
 export function describeError(error) {
-  if (error instanceof OpenAI.AuthenticationError) return 'The OpenAI key was not accepted. Check OPENAI_API_KEY in the app\'s settings, then restart the app.';
-  if (error.code === 'insufficient_quota') return 'The OpenAI account has no credit left. Check its billing page.';
-  if (error instanceof OpenAI.RateLimitError) return 'The AI service is receiving too many requests. Wait a minute and try again.';
-  if (error instanceof OpenAI.NotFoundError || error instanceof OpenAI.PermissionDeniedError) return 'This key cannot use the chosen model. Set a different OPENAI_MODEL in the app\'s settings, then restart the app.';
-  if (error instanceof OpenAI.APIConnectionError) return 'Could not reach the AI service. Check the connection.';
+  if (error instanceof OpenAI.AuthenticationError || error instanceof OpenAI.NotFoundError || error instanceof OpenAI.PermissionDeniedError) return 'Written answers are not set up correctly. Ask the person who manages Repoans to check its settings.';
+  if (error.code === 'insufficient_quota') return 'Written answers have reached their usage limit. Ask the person who manages Repoans to check the account.';
+  if (error instanceof OpenAI.RateLimitError) return 'Too many questions are being answered right now. Wait a minute and try again.';
+  if (error instanceof OpenAI.APIConnectionError) return 'Could not connect to write the answer. Try again.';
   return 'Something went wrong while writing the answer.';
 }

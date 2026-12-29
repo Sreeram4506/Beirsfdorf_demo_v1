@@ -32,14 +32,15 @@ test('searches the library, then streams an answer with numbered sources', async
 
 test('reads settings for OpenAI, a local model and no key', () => {
   assert.equal(publicSettings(readSettings({})).enabled, false);
-  assert.equal(publicSettings(readSettings({ OPENAI_API_KEY: '<TEST_KEY>' })).host, 'api.openai.com');
+  assert.equal(publicSettings(readSettings({ OPENAI_API_KEY: '<TEST_KEY>' })).enabled, true);
   const local = publicSettings(readSettings({ OPENAI_BASE_URL: 'http://localhost:11434/v1', OPENAI_MODEL: 'm' }));
-  assert.deepEqual(local, { enabled: true, model: 'm', host: 'localhost', isLocal: true });
+  assert.deepEqual(local, { enabled: true });
 });
 
 test('explains common API problems in plain words', () => {
   const error = (status, body) => OpenAI.APIError.generate(status, { error: body }, undefined, new Headers());
-  assert.match(describeError(error(401, { message: 'bad key' })), /not accepted/);
-  assert.match(describeError(error(429, { message: 'quota', code: 'insufficient_quota' })), /credit/);
-  assert.match(describeError(error(404, { message: 'no model' })), /model/);
+  assert.match(describeError(error(401, { message: 'bad key' })), /not set up correctly/);
+  assert.match(describeError(error(429, { message: 'quota', code: 'insufficient_quota' })), /usage limit/);
+  assert.match(describeError(error(404, { message: 'no model' })), /not set up correctly/);
+  for (const status of [401, 403, 404, 429, 500]) assert.doesNotMatch(describeError(error(status, {})), /OpenAI|\bAI\b/i);
 });

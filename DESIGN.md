@@ -69,7 +69,7 @@ Ask becomes two equal panes once a source is open. Library puts the folder tree 
 
 - **Card:** white, thin border, 16px corners, very light shadow.
 - **Citation:** a yellow number in brackets. The open source has a green outline.
-- **Privacy line:** a sentence by the question box says where the text is sent.
+- **Service names:** the pages don't name the service that writes answers or reads scans. The README says what is sent to it.
 - **Icons:** Material Symbols in `public/icons.svg`.
 
 ## Do's and Don'ts
