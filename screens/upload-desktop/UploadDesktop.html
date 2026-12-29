@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upload — Repoans</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'evidence': '#FDE68A',
+        'on-evidence': '#191C1C',
+        'light-primary': '#00332F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#114B46',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#4F625F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D1E7E3',
+        'light-on-secondary-container': '#191C1C',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF8',
+        'light-on-background': '#191C1C',
+        'light-surface': '#F8FAF8',
+        'light-surface-dim': '#D9DAD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F2',
+        'light-surface-container': '#EDEEED',
+        'light-surface-container-high': '#E7E8E7',
+        'light-surface-container-highest': '#E1E3E1',
+        'light-on-surface': '#191C1C',
+        'light-surface-variant': '#DBE4E2',
+        'light-on-surface-variant': '#404847',
+        'light-outline': '#707977',
+        'light-outline-variant': '#BFC8C6',
+        'light-inverse-surface': '#2E3130',
+        'light-inverse-on-surface': '#F0F1EF',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'pane-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'pane-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'pane-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Desktop Header -->
+    <header class="bg-light-surface-container-lowest/90 border-b border-light-outline-variant shrink-0">
+      <div class="max-w-[1440px] mx-auto px-gutter-md md:px-gutter-xl h-[68px] flex items-center justify-between">
+        <div class="flex items-center gap-gutter-md md:gap-gutter-xl min-w-0">
+          <a href="#" class="flex items-center gap-gutter-sm text-light-primary">
+            <span class="w-9 h-9 rounded-sm bg-light-primary text-light-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">biotech</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-primary">Repoans</span>
+          </a>
+          <nav aria-label="Primary" class="flex items-center gap-gutter-xs">
+            <a href="#" class="px-gutter-md py-gutter-sm rounded-full font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low"><span data-design-text-token="label-lg">Ask</span></a>
+            <a href="#" class="px-gutter-md py-gutter-sm rounded-full font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low"><span data-design-text-token="label-lg">Library</span></a>
+            <a href="#" aria-current="page" class="px-gutter-md py-gutter-sm rounded-full bg-light-secondary-container font-label text-label-lg text-light-on-secondary-container"><span data-design-text-token="label-lg">Upload</span></a>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Upload Workspace -->
+    <main class="flex-1 flex flex-col items-center justify-center px-gutter-xl py-section">
+      <div class="w-full max-w-[680px] flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">
+            Add files to your library
+          </h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            Study reports, claims documents, and research papers are indexed automatically so your team can ask questions right away.
+          </p>
+        </div>
+
+        <!-- State: Ready -->
+        <section id="up-ready" class="flex flex-col gap-gutter-md">
+          <div class="rounded-lg border-2 border-dashed border-light-outline-variant bg-light-surface-container-lowest shadow-sm p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-light-secondary-container flex items-center justify-center text-light-primary">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">upload_file</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Drop folders, files, or a ZIP here</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant max-w-md text-pretty">
+                Folders keep their structure. To move a SharePoint folder, download it as a ZIP and drop it here.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-xs">
+              <button type="button" onclick="setUploadState(&#39;uploading&#39;)" class="min-h-[44px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container inline-flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder_open</span>
+                <span data-design-text-token="label-lg">Choose folder</span>
+              </button>
+              <button type="button" onclick="setUploadState(&#39;uploading&#39;)" class="min-h-[44px] px-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low inline-flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+                <span data-design-text-token="label-lg">Choose files or ZIP</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- State: Uploading -->
+        <section id="up-uploading" hidden class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-sm p-gutter-xl flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-9 h-9 rounded-full bg-light-secondary-container text-light-primary inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">sync</span>
+              </span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Uploading files</span>
+            </div>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">12 of 40 files uploaded</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-light-surface-container overflow-hidden">
+            <div class="h-full w-[30%] bg-light-primary rounded-full"></div>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+            Indexing <span class="font-mono text-mono-sm text-light-on-surface">sample-files / Studies / 0111 / Final report 0111.txt</span>
+          </p>
+        </section>
+
+        <!-- State: Finished with Unreadable Files List -->
+        <section id="up-finished" hidden class="flex flex-col gap-gutter-md">
+          <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-sm p-gutter-xl flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-9 h-9 rounded-full bg-light-secondary-container text-light-primary inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+                </span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">38 of 40 files added to your library</span>
+              </div>
+              <button type="button" onclick="setUploadState(&#39;ready&#39;)" class="min-h-[44px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
+                <span data-design-text-token="label-lg">Add more files</span>
+              </button>
+            </div>
+          </div>
+
+          <div role="alert" class="rounded-md bg-light-error-container border border-light-error shadow-sm p-gutter-lg flex flex-col gap-gutter-sm text-light-on-error-container">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">warning</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md">2 files could not be read</span>
+            </div>
+            <ul class="flex flex-col gap-gutter-xs pl-gutter-lg list-disc">
+              <li data-design-text-token="mono-sm" class="font-mono text-mono-sm">sample-files / Studies / 0098 / Scanned Appendix B.pdf (image-only PDF, no selectable text)</li>
+              <li data-design-text-token="mono-sm" class="font-mono text-mono-sm">sample-files / Legacy / Formulation_Notes.xls (unsupported .xls format)</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- State Switcher -->
+    <footer class="border-t border-light-outline-variant bg-light-surface-container-low px-gutter-xl py-gutter-sm">
+      <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-gutter-md">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Upload states</span>
+        <div class="flex items-center gap-gutter-xs">
+          <button type="button" onclick="setUploadState(&#39;ready&#39;)" data-up-btn="ready" class="px-gutter-md py-gutter-xs rounded-full font-label text-label-md bg-light-primary text-light-on-primary">Ready</button>
+          <button type="button" onclick="setUploadState(&#39;uploading&#39;)" data-up-btn="uploading" class="px-gutter-md py-gutter-xs rounded-full font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container">Uploading</button>
+          <button type="button" onclick="setUploadState(&#39;finished&#39;)" data-up-btn="finished" class="px-gutter-md py-gutter-xs rounded-full font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container">Finished &amp; unreadable</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function setUploadState(state) {
+      ['ready', 'uploading', 'finished'].forEach(function (id) {
+        document.getElementById('up-' + id).hidden = (id !== state);
+        var btn = document.querySelector('[data-up-btn="' + id + '"]');
+        if (btn) {
+          btn.className = id === state
+            ? 'px-gutter-md py-gutter-xs rounded-full font-label text-label-md bg-light-primary text-light-on-primary'
+            : 'px-gutter-md py-gutter-xs rounded-full font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container';
+        }
+      });
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C-re-PO claim check</title>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>C-re-PO claim check</h1>
+    <p>Demo with fictional products, studies and results</p>
+  </header>
+  <form id="search" role="search">
+    <label for="query">Claim, product, NART or study number</label>
+    <div class="search-row">
+      <input id="query" type="search" autocomplete="off" placeholder="Leaves Skin Radiant">
+      <button type="submit">Check claim</button>
+    </div>
+    <div class="examples" id="examples"><span>Try:</span></div>
+    <label class="toggle"><input id="discontinued" type="checkbox"> Include products discontinued in the US</label>
+  </form>
+  <p id="summary" role="status"></p>
+  <div id="results"></div>
+</main>
+<script src="src/data.js"></script>
+<script src="src/claim-check.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

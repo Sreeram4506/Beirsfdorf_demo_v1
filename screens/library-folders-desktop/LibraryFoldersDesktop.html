@@ -1,0 +1,251 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Library, Folders — Repoans</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'evidence': '#FDE68A',
+        'on-evidence': '#191C1C',
+        'light-primary': '#00332F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#114B46',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#4F625F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D1E7E3',
+        'light-on-secondary-container': '#191C1C',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF8',
+        'light-on-background': '#191C1C',
+        'light-surface': '#F8FAF8',
+        'light-surface-dim': '#D9DAD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F2',
+        'light-surface-container': '#EDEEED',
+        'light-surface-container-high': '#E7E8E7',
+        'light-surface-container-highest': '#E1E3E1',
+        'light-on-surface': '#191C1C',
+        'light-surface-variant': '#DBE4E2',
+        'light-on-surface-variant': '#404847',
+        'light-outline': '#707977',
+        'light-outline-variant': '#BFC8C6',
+        'light-inverse-surface': '#2E3130',
+        'light-inverse-on-surface': '#F0F1EF',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'pane-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'pane-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'pane-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Desktop Header -->
+    <header class="bg-light-surface-container-lowest/90 border-b border-light-outline-variant shrink-0">
+      <div class="max-w-[1440px] mx-auto px-gutter-md md:px-gutter-xl h-[68px] flex items-center justify-between">
+        <div class="flex items-center gap-gutter-md md:gap-gutter-xl min-w-0">
+          <a href="#" class="flex items-center gap-gutter-sm text-light-primary">
+            <span class="w-9 h-9 rounded-sm bg-light-primary text-light-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">biotech</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-primary">Repoans</span>
+          </a>
+          <nav aria-label="Primary" class="flex items-center gap-gutter-xs">
+            <a href="#" class="px-gutter-md py-gutter-sm rounded-full font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low"><span data-design-text-token="label-lg">Ask</span></a>
+            <a href="#" aria-current="page" class="px-gutter-md py-gutter-sm rounded-full bg-light-secondary-container font-label text-label-lg text-light-on-secondary-container"><span data-design-text-token="label-lg">Library</span></a>
+            <a href="#" class="px-gutter-md py-gutter-sm rounded-full font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low"><span data-design-text-token="label-lg">Upload</span></a>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <!-- Search Bar Strip -->
+    <div class="bg-light-surface-container-low border-b border-light-outline-variant px-gutter-xl py-gutter-md">
+      <div class="max-w-[1440px] mx-auto">
+        <label class="flex flex-col w-full max-w-lg">
+          <span class="sr-only">Search all files</span>
+          <div class="relative flex items-center">
+            <span aria-hidden="true" class="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute left-gutter-md pointer-events-none">search</span>
+            <input type="search" placeholder="Search all files" class="min-h-[44px] w-full rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-sm pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Main Library Split -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto p-gutter-xl grid grid-cols-12 gap-gutter-lg items-start">
+      <!-- Left Sidebar: Folder Tree Card -->
+      <aside aria-label="Folder tree" class="col-span-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-sm p-gutter-md flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant px-gutter-sm">Folders</span>
+        <ul class="flex flex-col gap-gutter-xs font-body text-body-md">
+          <li>
+            <button type="button" class="w-full min-h-[40px] px-gutter-sm rounded-sm flex items-center gap-gutter-sm text-light-on-surface hover:bg-light-surface-container-low text-left">
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">folder_open</span>
+              <span data-design-text-token="body-md">sample-files</span>
+            </button>
+            <ul class="pl-gutter-md flex flex-col gap-gutter-xs mt-gutter-xs border-l border-light-outline-variant ml-gutter-sm">
+              <li>
+                <button type="button" class="w-full min-h-[40px] px-gutter-sm rounded-sm flex items-center gap-gutter-sm text-light-on-surface hover:bg-light-surface-container-low text-left">
+                  <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">folder_open</span>
+                  <span data-design-text-token="body-md">Projects</span>
+                </button>
+                <ul class="pl-gutter-md flex flex-col gap-gutter-xs mt-gutter-xs border-l border-light-outline-variant ml-gutter-sm">
+                  <li>
+                    <button type="button" aria-current="true" class="w-full min-h-[40px] px-gutter-sm rounded-sm bg-light-secondary-container flex items-center gap-gutter-sm text-light-on-secondary-container font-label text-label-lg text-left">
+                      <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">folder</span>
+                      <span data-design-text-token="label-lg">Body Wash</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" class="w-full min-h-[40px] px-gutter-sm rounded-sm flex items-center gap-gutter-sm text-light-on-surface-variant hover:bg-light-surface-container-low text-left">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder</span>
+                      <span data-design-text-token="body-md">Facial Cleanser</span>
+                    </button>
+                  </li>
+                </ul>
+              </li>
+              <li>
+                <button type="button" class="w-full min-h-[40px] px-gutter-sm rounded-sm flex items-center gap-gutter-sm text-light-on-surface-variant hover:bg-light-surface-container-low text-left">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder</span>
+                  <span data-design-text-token="body-md">Studies</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="w-full min-h-[40px] px-gutter-sm rounded-sm flex items-center gap-gutter-sm text-light-on-surface-variant hover:bg-light-surface-container-low text-left">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder</span>
+                  <span data-design-text-token="body-md">Literature</span>
+                </button>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </aside>
+
+      <!-- Right Content: Folder Breadcrumb & Elevated Table -->
+      <section class="col-span-9 flex flex-col gap-gutter-md">
+        <!-- Clickable Folder Path -->
+        <nav aria-label="Folder path" class="flex items-center gap-gutter-xs flex-wrap">
+          <a href="#" class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-primary hover:bg-light-secondary-container/40">sample-files</a>
+          <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          <a href="#" class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-primary hover:bg-light-secondary-container/40">Projects</a>
+          <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface px-gutter-xs">Body Wash</span>
+        </nav>
+
+        <!-- COMPONENT: table-standard -->
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-sm">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+              <tr>
+                <th scope="col" class="px-gutter-lg py-gutter-sm text-light-on-surface-variant"><span data-design-text-token="label-md" class="font-label text-label-md">Name</span></th>
+                <th scope="col" class="px-gutter-lg py-gutter-sm text-light-on-surface-variant w-32"><span data-design-text-token="label-md" class="font-label text-label-md">Size</span></th>
+                <th scope="col" class="px-gutter-lg py-gutter-sm text-light-on-surface-variant w-40"><span data-design-text-token="label-md" class="font-label text-label-md">Added</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-outline-variant">
+              <tr class="hover:bg-light-secondary-container/25 transition-colors duration-state-change ease-state-change cursor-pointer">
+                <td class="px-gutter-lg py-gutter-md">
+                  <a href="#" class="flex items-center gap-gutter-sm text-light-on-surface hover:text-light-primary">
+                    <span class="w-8 h-8 rounded-sm bg-light-secondary-container text-light-primary inline-flex items-center justify-center shrink-0">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+                    </span>
+                    <span data-design-text-token="body-md" class="font-body text-body-md">CSD Example 2026.docx</span>
+                  </a>
+                </td>
+                <td class="px-gutter-lg py-gutter-md tabular-nums">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">184 KB</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md tabular-nums">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">Oct 14, 2026</span>
+                </td>
+              </tr>
+              <tr class="hover:bg-light-secondary-container/25 transition-colors duration-state-change ease-state-change cursor-pointer">
+                <td class="px-gutter-lg py-gutter-md">
+                  <a href="#" class="flex items-center gap-gutter-sm text-light-on-surface hover:text-light-primary">
+                    <span class="w-8 h-8 rounded-sm bg-light-surface-container text-light-on-surface-variant inline-flex items-center justify-center shrink-0">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">article</span>
+                    </span>
+                    <span data-design-text-token="body-md" class="font-body text-body-md">Project brief.txt</span>
+                  </a>
+                </td>
+                <td class="px-gutter-lg py-gutter-md tabular-nums">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">12 KB</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md tabular-nums">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">Oct 12, 2026</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

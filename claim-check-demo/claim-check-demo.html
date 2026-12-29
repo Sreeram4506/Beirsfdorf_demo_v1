@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C-re-PO claim check</title>
+<style>
+:root { --ink: #18233a; --muted: #56617a; --line: #d5dae4; --navy: #10207a; --field: #f3f5f9;
+  --ok: #17663a; --part: #855000; --review: #5b3b9c; --none: #a3202c; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.5 "Avenir Next", "Segoe UI", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 40px 20px 64px; }
+h1 { margin: 0; font-size: 28px; line-height: 1.2; color: var(--navy); }
+h3 { margin: 0; font-size: 16px; }
+p { margin: 0; }
+header p, .muted { color: var(--muted); font-size: 14px; }
+form { margin: 28px 0 24px; padding: 20px; background: var(--field); border-radius: 8px; }
+form > label:first-child { display: block; margin-bottom: 6px; font-weight: 600; }
+.search-row { display: flex; gap: 8px; }
+button, input { font: inherit; color: inherit; }
+#query { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid #7d879c; border-radius: 6px; background: #fff; }
+.search-row button { padding: 10px 18px; border: 0; border-radius: 6px; background: var(--navy); color: #fff; font-weight: 600; cursor: pointer; }
+.search-row button:hover { background: #0a1557; }
+.examples { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: 12px 0; font-size: 14px; }
+.examples button { padding: 4px 0; border: 0; background: none; color: var(--navy); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.toggle { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+:focus-visible { outline: 3px solid #6d83e8; outline-offset: 2px; }
+#summary { margin-bottom: 10px; }
+.result { border-top: 1px solid var(--line); }
+.result:last-child { border-bottom: 1px solid var(--line); }
+summary { display: grid; grid-template-columns: 1fr 110px 170px; gap: 16px; align-items: center; padding: 14px 8px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { background: var(--field); }
+.claim { display: grid; }
+.studies { font-size: 14px; }
+.verdict { font-weight: 600; }
+.verdict::after { content: "+"; float: right; color: var(--muted); }
+[open] .verdict::after { content: "\2212"; }
+.supported .verdict { color: var(--ok); } .partial .verdict { color: var(--part); }
+.review .verdict { color: var(--review); } .none .verdict { color: var(--none); }
+.body { display: grid; gap: 14px; padding: 4px 8px 22px; }
+.wording { font-weight: 600; }
+.evidence { display: grid; gap: 8px; padding: 16px; background: var(--field); border-radius: 8px; }
+blockquote { margin: 0; font-size: 17px; }
+.notes { margin: 0; padding-left: 20px; font-weight: 600; }
+@media (max-width: 600px) {
+  .search-row { flex-direction: column; }
+  summary { grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .claim { grid-column: 1 / -1; }
+  .verdict::after { float: none; margin-left: 10px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>C-re-PO claim check</h1>
+    <p>Demo with fictional products, studies and results</p>
+  </header>
+  <form id="search" role="search">
+    <label for="query">Claim, product, NART or study number</label>
+    <div class="search-row">
+      <input id="query" type="search" autocomplete="off" placeholder="Leaves Skin Radiant">
+      <button type="submit">Check claim</button>
+    </div>
+    <div class="examples" id="examples"><span>Try:</span></div>
+    <label class="toggle"><input id="discontinued" type="checkbox"> Include products discontinued in the US</label>
+  </form>
+  <p id="summary" role="status"></p>
+  <div id="results"></div>
+</main>
+<script>
+// Fictional demo registry. Claims c1-c3 and their study numbers come from the
+// example CSD; everything else, including all study content, is invented.
+(function (root) {
+  const registry = {
+    products: [
+      { id: 'p1', name: 'Imaginary Body Wash', nart: '111111111111', discontinued: false },
+      { id: 'p2', name: 'Imaginary Body Lotion', nart: '222222222222', discontinued: true },
+    ],
+    claims: [
+      { id: 'c1', productId: 'p1', text: 'It gives me beautiful skin', placement: 'General' },
+      { id: 'c2', productId: 'p1', text: 'Great for all skin types', placement: 'General' },
+      { id: 'c3', productId: 'p1', text: 'Leaves Skin Radiant', placement: 'General' },
+      { id: 'c4', productId: 'p1', text: 'Gentle on sensitive skin', placement: 'Front of bottle' },
+      { id: 'c5', productId: 'p1', text: 'Dermatologist tested', placement: 'Back of bottle' },
+      { id: 'c6', productId: 'p1', text: '48-hour moisture', placement: 'Amazon' },
+      { id: 'c7', productId: 'p2', text: 'Leaves skin radiant', placement: 'Front of bottle' },
+      { id: 'c8', productId: 'p2', text: 'Softens dry skin', placement: 'Back of bottle' },
+    ],
+    studies: [
+      { id: '0126', title: 'Consumer perception study', design: '4-week home use, 110 women, self-assessment', productIds: ['p1'], final: true, qaChecked: true },
+      { id: '1024', title: 'Tolerability across skin types', design: '2-week use, 60 adults, dermatologist grading', productIds: ['p1'], final: true, qaChecked: true },
+      { id: '0111', title: 'Skin radiance study', design: '4-week use, 45 adults, expert visual grading', productIds: ['p1'], final: true, qaChecked: true },
+      { id: '0325', title: 'Dermatologist-supervised use test', design: '3-week use, 50 adults', productIds: ['p1'], final: false, qaChecked: false },
+      { id: '0917', title: 'Dry skin softness study', design: '2-week use, 40 adults with dry skin', productIds: ['p2'], final: true, qaChecked: true },
+    ],
+    links: [
+      { claimId: 'c1', studyId: '0126', approved: true, coverage: 'full', section: 'Section 5.2, Self-assessment', passage: 'After four weeks, 87% of participants agreed with the statement “It gives me beautiful skin.”' },
+      { claimId: 'c2', studyId: '1024', approved: true, coverage: 'partial', gap: 'No participants with sensitive skin were enrolled, so “all skin types” is broader than the evidence.', section: 'Section 4.1, Study population', passage: 'Participants had normal, dry, oily or combination skin. The product was well tolerated in all four groups.' },
+      { claimId: 'c3', studyId: '0111', approved: true, coverage: 'full', section: 'Section 6.1, Expert grading', passage: 'Mean radiance scores were significantly higher than baseline at week 4 (p < 0.05).' },
+      { claimId: 'c4', studyId: '1024', approved: false, coverage: 'partial', gap: 'No participants with sensitive skin were enrolled.', section: 'Section 6.3, Tolerability', passage: 'No irritation was observed by the dermatologist at any visit.' },
+      { claimId: 'c5', studyId: '0325', approved: true, coverage: 'full', section: 'Draft section 3, Procedures', passage: 'Use of the product was supervised and assessed by a board-certified dermatologist.' },
+      { claimId: 'c7', studyId: '0111', approved: true, coverage: 'full', section: 'Section 6.1, Expert grading', passage: 'Mean radiance scores were significantly higher than baseline at week 4 (p < 0.05).' },
+      { claimId: 'c8', studyId: '0917', approved: true, coverage: 'full', section: 'Section 5.1, Softness', passage: 'Skin softness improved significantly from baseline at week 2 (p < 0.05).' },
+    ],
+  };
+  if (typeof module !== 'undefined') module.exports = registry;
+  else root.CrepoRegistry = registry;
+})(globalThis);
+</script>
+<script>
+// Verdicts are fixed rules over the registry. Search is word matching, not AI.
+(function (root) {
+  const MATCH_THRESHOLD = 0.5;
+  const GENERIC_WEIGHT = 0.25;
+  const STOPWORDS = new Set(('a an the and or of on in for to is are it its me my we our us i you this that ' +
+    'what which who how do does did can could have has be say show find check any there ' +
+    'support supports supported supporting substantiate substantiates evidence claim claims study studies product').split(' '));
+  const GENERIC = new Set(['skin', 'great', 'all', 'type', 'leave', 'give']);
+  const SYNONYMS = {
+    radiance: 'radiant', glow: 'radiant', glowing: 'radiant',
+    hydration: 'moisture', hydrating: 'moisture', hydrate: 'moisture', moisturizing: 'moisture', moisturize: 'moisture',
+    soften: 'soft', softer: 'soft', softness: 'soft', hr: 'hour', dermatologically: 'dermatologist',
+  };
+
+  const words = (text) => (text.toLowerCase().match(/[a-z0-9]+/g) || [])
+    .filter((w) => !STOPWORDS.has(w))
+    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
+  const canonical = (w) => SYNONYMS[w] || w;
+  const weight = (w) => (GENERIC.has(w) ? GENERIC_WEIGHT : 1);
+  const total = (list) => list.reduce((sum, w) => sum + weight(w), 0);
+  const sameWords = (a, b) => [...new Set(a)].sort().join(' ') === [...new Set(b)].sort().join(' ');
+
+  function findIssues(link, study, claim) {
+    return [
+      !link.approved && 'The link is only suggested. A scientist has not approved it.',
+      !study.final && 'The study report is still a draft.',
+      !study.qaChecked && 'The study data has not been QA checked.',
+      !study.productIds.includes(claim.productId) && 'The study tested a different product.',
+    ].filter(Boolean);
+  }
+
+  function decideVerdict(evidence) {
+    const counted = evidence.filter((e) => e.issues.length === 0);
+    if (counted.some((e) => e.link.coverage === 'full')) return 'supported';
+    if (counted.length > 0) return 'partial';
+    return evidence.length > 0 ? 'review' : 'none';
+  }
+
+  function checkClaim(registry, claim) {
+    const evidence = registry.links.filter((l) => l.claimId === claim.id).map((link) => {
+      const study = registry.studies.find((s) => s.id === link.studyId);
+      return { link, study, issues: findIssues(link, study, claim) };
+    });
+    const product = registry.products.find((p) => p.id === claim.productId);
+    return { claim, product, evidence, verdict: decideVerdict(evidence) };
+  }
+
+  // Products named in the query, by NART or by the most product-name words matched.
+  function matchProducts(registry, queryWords) {
+    const byNart = registry.products.filter((p) => queryWords.includes(p.nart));
+    if (byNart.length > 0) return byNart;
+    const scored = registry.products.map((product) => ({
+      product, hits: words(product.name).filter((w) => queryWords.includes(w)).length,
+    }));
+    const best = Math.max(...scored.map((s) => s.hits));
+    return best === 0 ? [] : scored.filter((s) => s.hits === best).map((s) => s.product);
+  }
+
+  function matchClaim(claim, queryWords) {
+    const claimWords = words(claim.text);
+    if (sameWords(claimWords, queryWords)) return { match: 'exact', score: 2 };
+    const known = new Set(claimWords.map(canonical));
+    const wanted = queryWords.map(canonical);
+    const score = total(wanted.filter((w) => known.has(w))) / total(wanted);
+    return score >= MATCH_THRESHOLD ? { match: 'similar', score } : null;
+  }
+
+  function findMatches(registry, query) {
+    const listed = (claims) => claims.map((claim) => ({ claim, match: 'listed', score: 1 }));
+    if (!query.trim()) return listed(registry.claims);
+    const queryWords = words(query);
+    if (queryWords.length === 0) return [];
+
+    const products = matchProducts(registry, queryWords);
+    const nameWords = new Set(registry.products.flatMap((p) => [...words(p.name), p.nart]));
+    const rest = queryWords.filter((w) => !nameWords.has(w));
+    const inScope = registry.claims.filter((c) => products.length === 0 || products.some((p) => p.id === c.productId));
+    if (rest.length === 0) return listed(inScope);
+
+    const studyIds = rest.filter((w) => /^\d{4}$/.test(w));
+    if (studyIds.length > 0) {
+      return listed(inScope.filter((c) => registry.links.some((l) => l.claimId === c.id && studyIds.includes(l.studyId))));
+    }
+    return inScope.map((claim) => ({ claim, ...matchClaim(claim, rest) }))
+      .filter((m) => m.match)
+      .sort((a, b) => b.score - a.score);
+  }
+
+  function lookup(registry, { query = '', includeDiscontinued = false } = {}) {
+    const all = findMatches(registry, query)
+      .map(({ claim, match }) => ({ ...checkClaim(registry, claim), match }));
+    const results = all.filter((r) => includeDiscontinued || !r.product.discontinued);
+    return { results, hiddenCount: all.length - results.length };
+  }
+
+  const api = { checkClaim, lookup };
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.CrepoClaimCheck = api;
+})(globalThis);
+</script>
+<script>
+(function () {
+  const { lookup } = globalThis.CrepoClaimCheck;
+  const registry = globalThis.CrepoRegistry;
+  const EXAMPLES = ['What supports “Leaves Skin Radiant”?', 'Great for all skin types', '48-hour moisture', 'Study 1024', 'Reduces wrinkles'];
+  const VERDICTS = {
+    supported: { label: 'Supported', reason: 'An approved, final study covers the whole claim.' },
+    partial: { label: 'Partially supported', reason: 'Approved evidence covers only part of the claim.' },
+    review: { label: 'Needs review', reason: 'There is a linked study, but it cannot be counted as support yet.' },
+    none: { label: 'No evidence found', reason: 'No study in the registry is linked to this claim.' },
+  };
+  const $ = (id) => document.getElementById(id);
+
+  function el(tag, className, ...children) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.append(...children.filter(Boolean));
+    return node;
+  }
+
+  function renderEvidence({ link, study, issues }) {
+    const notes = [...issues, link.gap].filter(Boolean);
+    return el('section', 'evidence',
+      el('h3', '', `Study ${study.id}: ${study.title}`),
+      el('p', 'muted', study.design),
+      el('blockquote', '', link.passage),
+      el('p', 'muted', `${link.section}. ${study.final ? 'Final report' : 'Draft report'}, ${study.qaChecked ? 'QA checked' : 'not QA checked'}.`),
+      notes.length > 0 && el('ul', 'notes', ...notes.map((n) => el('li', '', n))));
+  }
+
+  function renderResult(result, open) {
+    const { claim, product, verdict, evidence, match } = result;
+    const { label, reason } = VERDICTS[verdict];
+    const studies = evidence.map((e) => `Study ${e.study.id}`).join(', ') || 'No study';
+    const status = product.discontinued ? ' (discontinued in the US)' : '';
+    const details = el('details', `result ${verdict}`,
+      el('summary', '',
+        el('span', 'claim', el('strong', '', claim.text), el('span', 'muted', `${product.name}${status}, ${claim.placement}`)),
+        el('span', 'studies', studies),
+        el('span', 'verdict', label)),
+      el('div', 'body',
+        match === 'similar' && el('p', 'wording', `Your wording is different. This verdict applies only to “${claim.text}”.`),
+        el('p', '', reason),
+        ...evidence.map(renderEvidence)));
+    details.open = open;
+    return details;
+  }
+
+  function summarize(query, results, hiddenCount) {
+    const hidden = hiddenCount > 0
+      ? ` ${hiddenCount} more on discontinued products ${hiddenCount === 1 ? 'is' : 'are'} hidden.` : '';
+    if (results.length > 0) return `${results.length} ${results.length === 1 ? 'claim' : 'claims'}${query.trim() ? ' found' : ' in the registry'}.${hidden}`;
+    if (hidden) return `No claims on current products.${hidden}`;
+    return 'Nothing in the registry matches. The claim may not be registered yet, so this does not mean it is unsupported.';
+  }
+
+  function render() {
+    const query = $('query').value;
+    const { results, hiddenCount } = lookup(registry, { query, includeDiscontinued: $('discontinued').checked });
+    $('summary').textContent = summarize(query, results, hiddenCount);
+    $('results').replaceChildren(...results.map((r) => renderResult(r, results.length === 1)));
+  }
+
+  EXAMPLES.forEach((text) => {
+    const button = el('button', '', text);
+    button.type = 'button';
+    button.addEventListener('click', () => { $('query').value = text; render(); });
+    $('examples').append(button);
+  });
+  $('search').addEventListener('submit', (event) => { event.preventDefault(); render(); });
+  $('discontinued').addEventListener('change', render);
+  render();
+})();
+</script>
+</body>
+</html>

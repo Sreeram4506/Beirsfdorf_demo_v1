@@ -1,0 +1,5 @@
+FICTIONAL SAMPLE. Study 0111: Skin radiance study. Final report, QA checked.
+Product: Imaginary Body Wash, NART 111111111111.
+Design: 45 adults used the product daily for 4 weeks. Radiance was graded by an expert at baseline, week 2 and week 4.
+Results: Mean radiance scores were significantly higher than baseline at week 4 (p < 0.05). The change at week 2 was not significant.
+Limitations: There was no control group. Participants with sensitive skin were not enrolled.

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repoans</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/commissioner-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/crimson-pro-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <button type="button" id="menu-button" class="icon-button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="menu"><svg class="icon" aria-hidden="true"><use href="icons.svg#menu"/></svg></button>
+  <a class="brand" href="#/ask"><span class="tile solid"><svg class="icon" aria-hidden="true"><use href="icons.svg#biotech"/></svg></span>Repoans</a>
+  <div id="menu-backdrop"></div>
+  <nav id="menu" aria-label="Main">
+    <div class="menu-head">Repoans<button type="button" id="menu-close" class="icon-button" aria-label="Close navigation menu"><svg class="icon" aria-hidden="true"><use href="icons.svg#close"/></svg></button></div>
+    <a href="#/ask" data-page="ask">Ask</a>
+    <a href="#/library" data-page="library">Library</a>
+    <a href="#/upload" data-page="upload">Upload</a>
+  </nav>
+</header>
+<main>
+  <section id="ask" hidden>
+    <div class="conversation">
+      <div id="ask-log" role="log" aria-label="Conversation"></div>
+      <form id="ask-form">
+        <div class="follow-up"><span class="label">Follow up</span><button type="button" id="ask-new" class="link">New question</button></div>
+        <div class="composer">
+          <textarea id="ask-input" rows="1" aria-label="Your question"></textarea>
+          <p id="ask-mode"></p>
+          <button class="primary" id="ask-send"></button>
+        </div>
+      </form>
+      <div id="ask-examples"></div>
+    </div>
+    <aside id="ask-source" aria-label="Source document" hidden></aside>
+  </section>
+
+  <section id="library" hidden>
+    <div class="search-strip">
+      <form id="library-search" role="search">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#search"/></svg>
+        <input id="library-query" type="search" aria-label="Search all files" placeholder="Search all files" autocomplete="off" enterkeyhint="search">
+      </form>
+      <a href="#/library" id="back-to-folders" class="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#folder_open"/></svg>Back to folders</a>
+    </div>
+    <div class="library-body">
+      <nav id="library-tree" class="card" aria-label="Folders"></nav>
+      <div id="library-view"></div>
+    </div>
+  </section>
+
+  <section id="upload" hidden>
+    <div class="upload-body">
+      <div>
+        <h1>Add files to your library</h1>
+        <p class="muted">Study reports, claims documents and research papers are indexed automatically, so you can ask questions right away.</p>
+      </div>
+      <div id="drop">
+        <span class="tile round"><svg class="icon" aria-hidden="true"><use href="icons.svg#upload_file"/></svg></span>
+        <p class="title">Drop folders, files, or a ZIP here</p>
+        <p class="muted">Folders keep their structure. To move a SharePoint folder, download it as a ZIP and drop it here.</p>
+        <div class="actions">
+          <button type="button" id="pick-folder" class="primary"><svg class="icon" aria-hidden="true"><use href="icons.svg#folder_open"/></svg>Choose folder</button>
+          <button type="button" id="pick-files"><svg class="icon" aria-hidden="true"><use href="icons.svg#description"/></svg>Choose files or ZIP</button>
+        </div>
+        <input id="folder-input" type="file" webkitdirectory multiple hidden>
+        <input id="files-input" type="file" multiple hidden>
+      </div>
+      <div id="upload-busy" class="card" hidden>
+        <div class="card-head">
+          <span class="tile round"><svg class="icon" aria-hidden="true"><use href="icons.svg#sync"/></svg></span>
+          <span class="title">Uploading files</span>
+          <span id="upload-count" class="mono"></span>
+        </div>
+        <progress id="upload-progress" aria-label="Upload progress"></progress>
+        <p id="upload-current" class="mono"></p>
+      </div>
+      <div id="upload-result" role="status"></div>
+      <div id="upload-issues"></div>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

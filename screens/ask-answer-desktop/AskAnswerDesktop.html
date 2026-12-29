@@ -1,0 +1,368 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ask, With an Answer — Repoans</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'evidence': '#FDE68A',
+        'on-evidence': '#191C1C',
+        'light-primary': '#00332F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#114B46',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#4F625F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D1E7E3',
+        'light-on-secondary-container': '#191C1C',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF8',
+        'light-on-background': '#191C1C',
+        'light-surface': '#F8FAF8',
+        'light-surface-dim': '#D9DAD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F2',
+        'light-surface-container': '#EDEEED',
+        'light-surface-container-high': '#E7E8E7',
+        'light-surface-container-highest': '#E1E3E1',
+        'light-on-surface': '#191C1C',
+        'light-surface-variant': '#DBE4E2',
+        'light-on-surface-variant': '#404847',
+        'light-outline': '#707977',
+        'light-outline-variant': '#BFC8C6',
+        'light-inverse-surface': '#2E3130',
+        'light-inverse-on-surface': '#F0F1EF',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'pane-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'pane-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'pane-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Desktop Header -->
+    <header class="bg-light-surface-container-lowest/90 border-b border-light-outline-variant shrink-0">
+      <div class="max-w-[1440px] mx-auto px-gutter-md md:px-gutter-xl h-[68px] flex items-center justify-between">
+        <div class="flex items-center gap-gutter-md md:gap-gutter-xl min-w-0">
+          <a href="#" class="flex items-center gap-gutter-sm text-light-primary">
+            <span class="w-9 h-9 rounded-sm bg-light-primary text-light-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">biotech</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-primary">Repoans</span>
+          </a>
+          <nav aria-label="Primary" class="flex items-center gap-gutter-xs">
+            <a href="#" aria-current="page" class="px-gutter-md py-gutter-sm rounded-full bg-light-secondary-container font-label text-label-lg text-light-on-secondary-container">
+              <span data-design-text-token="label-lg">Ask</span>
+            </a>
+            <a href="#" class="px-gutter-md py-gutter-sm rounded-full font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Library</span>
+            </a>
+            <a href="#" class="px-gutter-md py-gutter-sm rounded-full font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Upload</span>
+            </a>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <!-- Two-Pane Workspace -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto grid grid-cols-12">
+      <!-- Left Pane: Conversation -->
+      <section id="left-pane" class="col-span-6 flex flex-col justify-between border-r border-light-outline-variant bg-light-surface">
+        <div class="p-gutter-xl flex flex-col gap-gutter-lg">
+          <!-- Question Bubble -->
+          <div class="rounded bg-light-secondary-container/50 border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Your question</span>
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface text-balance">
+              What supports &#34;Leaves Skin Radiant&#34;?
+            </h1>
+          </div>
+
+          <!-- Answer State: Cited Answer -->
+          <div id="answer-cited" class="flex flex-col gap-gutter-lg">
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-sm p-gutter-lg flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary">Answer</span>
+              <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface text-pretty max-w-prose">
+                Study <span class="font-mono text-mono-md">0111</span> supports this claim after 4 weeks of daily use. Expert-graded radiance was significantly higher than baseline at week 4 (p &lt; 0.05).
+                <button type="button" onclick="selectSource(1)" class="inline-flex items-center justify-center px-1.5 py-0.5 mx-0.5 rounded-xs bg-evidence text-on-evidence font-mono text-mono-sm hover:opacity-90">[1]</button>
+                <button type="button" onclick="selectSource(2)" class="inline-flex items-center justify-center px-1.5 py-0.5 mx-0.5 rounded-xs bg-evidence text-on-evidence font-mono text-mono-sm hover:opacity-90">[2]</button>
+                The study had no control group and did not enroll people with sensitive skin.
+                <button type="button" onclick="selectSource(2)" class="inline-flex items-center justify-center px-1.5 py-0.5 mx-0.5 rounded-xs bg-evidence text-on-evidence font-mono text-mono-sm hover:opacity-90">[2]</button>
+              </p>
+            </div>
+
+            <!-- Source List -->
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Sources (click to inspect)</span>
+              <ol class="flex flex-col gap-gutter-sm">
+                <li>
+                  <button type="button" onclick="selectSource(1)" id="src-btn-1" class="w-full text-left p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant shadow-sm hover:border-light-primary flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change">
+                    <div class="flex items-start gap-gutter-md min-w-0">
+                      <span class="inline-flex items-center justify-center w-7 h-7 rounded-xs bg-evidence text-on-evidence font-mono text-mono-sm shrink-0">1</span>
+                      <div class="flex flex-col gap-gutter-xs min-w-0">
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">CSD Example 2026.docx</span>
+                        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">sample-files / Projects / Body Wash</span>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onclick="selectSource(2)" id="src-btn-2" class="w-full text-left p-gutter-md rounded bg-light-surface-container-lowest border-2 border-light-primary shadow-sm flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change">
+                    <div class="flex items-start gap-gutter-md min-w-0">
+                      <span class="inline-flex items-center justify-center w-7 h-7 rounded-xs bg-evidence text-on-evidence font-mono text-mono-sm shrink-0">2</span>
+                      <div class="flex flex-col gap-gutter-xs min-w-0">
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Final report 0111.txt</span>
+                        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">sample-files / Studies / 0111</span>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-[20px] text-light-primary shrink-0" aria-hidden="true">visibility</span>
+                  </button>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- Answer State: No Source Cited -->
+          <div id="answer-uncited" hidden class="flex flex-col gap-gutter-md">
+            <div role="alert" data-component-id="alert-info" data-component-type="alert" data-component-variant="info" class="flex items-start gap-gutter-sm p-gutter-md rounded bg-light-surface-container border border-light-outline-variant text-light-on-surface">
+              <span class="material-symbols-outlined text-[20px] text-light-primary shrink-0" aria-hidden="true">info</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">This answer cites no document. Check it before using it.</span>
+            </div>
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-sm p-gutter-lg">
+              <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface text-pretty max-w-prose">
+                Radiance claims are typically supported by 4-week clinical grading or chromameter measurements compared to baseline.
+              </p>
+            </div>
+          </div>
+
+          <!-- Answer State: AI Unavailable -->
+          <div id="answer-unavailable" hidden class="flex flex-col gap-gutter-md">
+            <div role="alert" data-component-id="alert-info" data-component-type="alert" data-component-variant="info" class="flex items-start gap-gutter-sm p-gutter-md rounded bg-light-surface-container border border-light-outline-variant text-light-on-surface">
+              <span class="material-symbols-outlined text-[20px] text-light-primary shrink-0" aria-hidden="true">cloud_off</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Written answers are temporarily unavailable. Showing the best matching passages from your library instead.</span>
+            </div>
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Final report 0111.txt</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">sample-files / Studies / 0111</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface mt-gutter-xs">
+                  ...Expert-graded radiance was significantly higher than baseline at week 4 (p &lt; 0.05). The study had no control group...
+                </p>
+              </div>
+              <div class="p-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">CSD Example 2026.docx</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">sample-files / Projects / Body Wash</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface mt-gutter-xs">
+                  ...Claim: &#34;Leaves Skin Radiant&#34; — Supported by Study 0111 (n = 34, 4 weeks daily use)...
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fixed Bottom Question Box -->
+        <div class="p-gutter-lg border-t border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Follow up</span>
+            <a href="#" class="font-label text-label-lg text-light-primary hover:underline">
+              <span data-design-text-token="label-lg">New question</span>
+            </a>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <label for="followup-desktop" class="sr-only">Ask a follow-up question</label>
+            <input id="followup-desktop" type="text" placeholder="Ask a follow-up about these studies" class="min-h-[44px] flex-1 rounded-full bg-light-surface border border-light-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            <button type="button" class="min-h-[44px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
+              <span data-design-text-token="label-lg">Ask</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Pane: Source Document Dossier Well -->
+      <section id="right-pane" class="col-span-6 bg-light-surface-container-low p-gutter-lg flex flex-col">
+        <div class="flex-1 rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex flex-col">
+          <!-- Document Header -->
+          <div class="p-gutter-lg border-b border-light-outline-variant flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <h2 id="doc-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Final report 0111.txt</h2>
+                <div class="flex flex-wrap items-center gap-gutter-sm">
+                  <span id="doc-path" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">sample-files / Studies / 0111</span>
+                  <span class="text-light-outline-variant">·</span>
+                  <span id="doc-size" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">42 KB</span>
+                  <span class="text-light-outline-variant">·</span>
+                  <span id="doc-date" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Added Oct 14, 2026</span>
+                </div>
+              </div>
+              <button type="button" onclick="closeDocPane()" aria-label="Close source document" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full text-light-on-surface-variant hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" class="min-h-[44px] px-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low inline-flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
+                <span data-design-text-token="label-lg">Open original</span>
+              </button>
+              <button type="button" class="min-h-[44px] px-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low inline-flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+                <span data-design-text-token="label-lg">Download</span>
+              </button>
+              <button type="button" class="min-h-[44px] px-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low inline-flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder</span>
+                <span data-design-text-token="label-lg">Show in library</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Document Body with Evidence Highlight -->
+          <div id="doc-content-2" class="p-gutter-xl flex flex-col gap-gutter-md max-w-prose">
+            <p data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant">
+              CLINICAL STUDY REPORT — STUDY 0111
+            </p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+              1. Objective: Evaluate skin radiance and overall appearance after 4 weeks of once-daily application of Body Wash Formula BW-204 in healthy adult subjects.
+            </p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+              2. Study Design: <mark class="bg-evidence text-on-evidence px-1 py-0.5 rounded-xs">Open-label, single-arm clinical evaluation (n = 34 completed). The study had no control group and did not enroll people with sensitive skin.</mark>
+            </p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+              3. Efficacy Results: Clinical grading was conducted at Baseline, Week 2, and Week 4 by a board-certified dermatologist under standardized lighting. <mark class="bg-evidence text-on-evidence px-1 py-0.5 rounded-xs">Expert-graded radiance was significantly higher than baseline at week 4 (p &lt; 0.05), with 79% of subjects showing measurable improvement.</mark>
+            </p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+              4. Safety Summary: No product-related adverse events were reported during the 28-day study period.
+            </p>
+          </div>
+
+          <div id="doc-content-1" hidden class="p-gutter-xl flex flex-col gap-gutter-md max-w-prose">
+            <p data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant">
+              CLAIMS SUBSTANTIATION DOSSIER — BODY WASH 2026
+            </p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+              Claim 2.1: &#34;Leaves Skin Radiant&#34;
+            </p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+              <mark class="bg-evidence text-on-evidence px-1 py-0.5 rounded-xs">Substantiation: Study 0111 (Final report 0111.txt). Expert-graded radiance was significantly higher than baseline at week 4 (p &lt; 0.05) following daily use.</mark>
+            </p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+              Note for Marketing: Do not pair this claim with sensitive-skin imagery without additional testing, as Study 0111 excluded sensitive skin subjects.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Subtle State Switcher -->
+    <footer class="border-t border-light-outline-variant bg-light-surface-container-low px-gutter-xl py-gutter-sm">
+      <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-gutter-md">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Answer states</span>
+        <div class="flex items-center gap-gutter-xs">
+          <button type="button" onclick="setAnswerState(&#39;cited&#39;)" data-ans-btn="cited" class="px-gutter-sm py-gutter-xs rounded-full font-label text-label-md bg-light-primary text-light-on-primary">Cited answer</button>
+          <button type="button" onclick="setAnswerState(&#39;uncited&#39;)" data-ans-btn="uncited" class="px-gutter-sm py-gutter-xs rounded-full font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container">No source</button>
+          <button type="button" onclick="setAnswerState(&#39;unavailable&#39;)" data-ans-btn="unavailable" class="px-gutter-sm py-gutter-xs rounded-full font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container">AI unavailable</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function selectSource(num) {
+      var rightPane = document.getElementById('right-pane');
+      rightPane.hidden = false;
+      document.getElementById('doc-content-1').hidden = (num !== 1);
+      document.getElementById('doc-content-2').hidden = (num !== 2);
+      document.getElementById('doc-title').innerText = num === 1 ? 'CSD Example 2026.docx' : 'Final report 0111.txt';
+      document.getElementById('doc-path').innerText = num === 1 ? 'sample-files / Projects / Body Wash' : 'sample-files / Studies / 0111';
+      document.getElementById('doc-size').innerText = num === 1 ? '184 KB' : '42 KB';
+      document.getElementById('doc-date').innerText = 'Added Oct 14, 2026';
+      document.getElementById('src-btn-1').classList.toggle('border-2', num === 1);
+      document.getElementById('src-btn-1').classList.toggle('border-light-primary', num === 1);
+      document.getElementById('src-btn-1').classList.toggle('border-light-outline-variant', num !== 1);
+      document.getElementById('src-btn-2').classList.toggle('border-2', num === 2);
+      document.getElementById('src-btn-2').classList.toggle('border-light-primary', num === 2);
+      document.getElementById('src-btn-2').classList.toggle('border-light-outline-variant', num !== 2);
+    }
+    function closeDocPane() {
+      document.getElementById('right-pane').hidden = true;
+    }
+    function setAnswerState(state) {
+      ['cited', 'uncited', 'unavailable'].forEach(function (id) {
+        document.getElementById('answer-' + id).hidden = (id !== state);
+        var btn = document.querySelector('[data-ans-btn="' + id + '"]');
+        if (btn) {
+          btn.className = id === state
+            ? 'px-gutter-sm py-gutter-xs rounded-full font-label text-label-md bg-light-primary text-light-on-primary'
+            : 'px-gutter-sm py-gutter-xs rounded-full font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container';
+        }
+      });
+    }
+  </script>
+
+
+</body></html>
