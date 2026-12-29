@@ -68,6 +68,18 @@ button .icon, .button .icon { width: 1.125rem; height: 1.125rem; }
 #menu a:hover { background: var(--low); color: var(--ink); }
 #menu a[aria-current] { background: var(--tint); color: var(--ink); }
 #menu-button, .menu-head, #menu-backdrop { display: none; }
+#sign-out { min-height: 40px; border-color: transparent; background: none; color: var(--soft); }
+#sign-out:hover { background: var(--low); color: var(--ink); }
+
+/* Sign in */
+.signed-out #menu, .signed-out #menu-button, .signed-out #menu-backdrop, .signed-out main > :not(#sign-in) { display: none !important; }
+#sign-in { padding: 48px 16px; }
+#sign-in-form { display: grid; gap: 8px; max-width: 26rem; margin: 0 auto; padding: 32px; }
+#sign-in-form h1 { margin-bottom: 8px; }
+#sign-in-form label { font-weight: 500; }
+#access-code { min-height: 44px; padding: 8px 16px; border: 1px solid var(--outline); border-radius: 12px; background: var(--card); }
+#access-code:focus { border-color: var(--primary); outline: 1px solid var(--primary); }
+#sign-in-error { min-height: 1.5rem; color: var(--error); }
 main { min-height: 0; }
 main > section { height: 100%; }
 

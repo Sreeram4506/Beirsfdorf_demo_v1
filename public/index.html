@@ -19,9 +19,20 @@
     <a href="#/ask" data-page="ask">Ask</a>
     <a href="#/library" data-page="library">Library</a>
     <a href="#/upload" data-page="upload">Upload</a>
+    <button type="button" id="sign-out" hidden>Sign out</button>
   </nav>
 </header>
 <main>
+  <section id="sign-in" hidden>
+    <form id="sign-in-form" class="card">
+      <h1>Sign in to Repoans</h1>
+      <label for="access-code">Access code</label>
+      <input id="access-code" type="password" autocomplete="current-password" required aria-describedby="sign-in-error">
+      <p id="sign-in-error" role="alert"></p>
+      <button class="primary">Sign in</button>
+    </form>
+  </section>
+
   <section id="ask" hidden>
     <div class="conversation">
       <div id="ask-log" role="log" aria-label="Conversation"></div>

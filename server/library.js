@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { finished } from 'node:stream/promises';
 import { GridFSBucket, ObjectId } from 'mongodb';
 import { extractLines, toChunks } from './extract.js';
+import { createLock } from './lock.js';
 import { cleanPath, extensionOf, fileName, folderOf } from './paths.js';
 
 const STOPWORDS = new Set(('a an the and or of on in for to is are was were be it its this that these those what which who when where why how ' +
@@ -18,13 +19,13 @@ export function searchTerms(query) {
 
 const toDocument = ({ _id, revision, ...fields }) => ({ id: _id.toHexString(), ...fields });
 
-async function readText(buffer, extension, filePath) {
+async function readText(buffer, extension) {
   try {
     const { supported, lines } = await extractLines(buffer, extension);
     if (!supported) return { status: 'unsupported', chunks: [] };
     return { status: lines.length > 0 ? 'ready' : 'no_text', chunks: toChunks(lines) };
   } catch (error) {
-    console.error(`Could not read text from "${filePath}":`, error.message);
+    console.error(`Could not read text from a .${extension} file:`, error.name);
     return { status: 'failed', chunks: [] };
   }
 }
@@ -50,9 +51,11 @@ export async function openLibrary(db) {
   ]);
 
   // Changes run one at a time, so uploads of the same file cannot collide.
+  // The queue covers this instance and the lock covers any others.
+  const withLock = await createLock(db);
   let queue = Promise.resolve();
   function inOrder(work) {
-    const result = queue.then(work);
+    const result = queue.then(() => withLock(work));
     queue = result.catch(() => {});
     return result;
   }
@@ -76,7 +79,7 @@ export async function openLibrary(db) {
     if (previous?.sha256 === sha256) return { ...toDocument(previous), outcome: 'unchanged' };
 
     const extension = extensionOf(path);
-    const { status, chunks: parts } = await readText(buffer, extension, path);
+    const { status, chunks: parts } = await readText(buffer, extension);
     await storeFile(sha256, buffer);
 
     // New passages are written first. Updating "revision" then switches the

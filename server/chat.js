@@ -120,10 +120,10 @@ export async function answer({ library, messages, onEvent, signal, settings = re
 }
 
 export function describeError(error) {
-  if (error instanceof OpenAI.AuthenticationError) return 'The OpenAI key was not accepted. Check OPENAI_API_KEY in the .env file, then restart the app.';
+  if (error instanceof OpenAI.AuthenticationError) return 'The OpenAI key was not accepted. Check OPENAI_API_KEY in the app\'s settings, then restart the app.';
   if (error.code === 'insufficient_quota') return 'The OpenAI account has no credit left. Check its billing page.';
   if (error instanceof OpenAI.RateLimitError) return 'The AI service is receiving too many requests. Wait a minute and try again.';
-  if (error instanceof OpenAI.NotFoundError || error instanceof OpenAI.PermissionDeniedError) return 'This key cannot use the chosen model. Set a different OPENAI_MODEL in the .env file, then restart the app.';
+  if (error instanceof OpenAI.NotFoundError || error instanceof OpenAI.PermissionDeniedError) return 'This key cannot use the chosen model. Set a different OPENAI_MODEL in the app\'s settings, then restart the app.';
   if (error instanceof OpenAI.APIConnectionError) return 'Could not reach the AI service. Check the connection.';
   return 'Something went wrong while writing the answer.';
 }

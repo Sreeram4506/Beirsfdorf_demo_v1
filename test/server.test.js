@@ -8,6 +8,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import { connect } from '../server/database.js';
 import { openLibrary, searchTerms } from '../server/library.js';
 import { cleanPath } from '../server/paths.js';
+import { docx } from './synthetic.js';
 
 let mongo, database, library, server, base;
 const settings = { apiKey: '<TEST_KEY>', model: 'test-model', host: 'api.openai.com', isLocal: false };
@@ -31,13 +32,6 @@ const upload = async (filePath, body) => {
 const search = async (query) => (await (await call('/api/search', {
   method: 'POST', body: JSON.stringify({ query }), headers: { 'content-type': 'application/json' },
 })).json()).results;
-// Minimal Word file with one table row.
-const docx = (...cells) => zipSync({
-  '[Content_Types].xml': strToU8('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>'),
-  'word/document.xml': strToU8(`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tr>${
-    cells.map((c) => `<w:tc><w:p><w:r><w:t>${c}</w:t></w:r></w:p></w:tc>`).join('')}</w:tr></w:tbl></w:body></w:document>`),
-});
-
 test('stores a file in its folder and finds it by content, name and folder', async () => {
   const { files } = await upload('Studies/0126/report.txt', 'Hydration improved after four weeks.');
   assert.equal(files[0].outcome, 'added');

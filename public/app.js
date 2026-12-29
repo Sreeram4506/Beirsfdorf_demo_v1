@@ -1,5 +1,6 @@
 import { showAsk, startAsk } from './ask.js';
 import { showDocument, showFolder, startLibrary } from './library.js';
+import { startSession } from './session.js';
 import { $ } from './shared.js';
 import { startUpload } from './upload.js';
 
@@ -55,6 +56,7 @@ function route() {
   return showAsk();
 }
 
+startSession();
 startMenu();
 startAsk();
 startLibrary();

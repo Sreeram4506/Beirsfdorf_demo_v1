@@ -1,0 +1,11 @@
+.env
+.env.*
+.claude
+data
+node_modules
+sample-files
+sample-files.zip
+screens
+claim-check-demo
+test
+*.md

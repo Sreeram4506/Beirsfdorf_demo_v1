@@ -13,7 +13,7 @@ async function startLocalServer(dbPath) {
 
 export async function connect({ uri, localPath }) {
   const local = uri ? null : await startLocalServer(localPath);
-  const client = new MongoClient(uri ?? local.getUri(), { serverSelectionTimeoutMS: 10000 });
+  const client = new MongoClient(uri ?? local.getUri(), { serverSelectionTimeoutMS: 10000, maxPoolSize: 10, maxIdleTimeMS: 60000 });
   const close = async () => {
     await client.close();
     await local?.stop({ doCleanup: false });

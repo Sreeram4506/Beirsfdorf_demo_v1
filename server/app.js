@@ -3,39 +3,31 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { z } from 'zod';
+import { guard, signIn } from './access.js';
 import { isZip, unpack } from './archive.js';
 import { answer, describeError, publicSettings, readSettings } from './chat.js';
 import { InputError, cleanPath, isJunk } from './paths.js';
+import { PART_BYTES, readCount, readUploadId } from './uploads.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const MAX_UPLOAD = '300mb';
+const MB = 1024 * 1024;
+const LOCAL_LIMITS = { uploadBytes: 300 * MB, unzippedBytes: 1024 * MB };
 const INLINE_TYPES = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', txt: 'text/plain; charset=utf-8' };
-const LOCAL_HOST = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 const searchBody = z.object({ query: z.string().trim().min(1).max(500) });
 const chatBody = z.object({
   messages: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().trim().min(1).max(50000) })).min(1).max(60),
 }).refine(({ messages }) => messages[0]?.role === 'user' && messages.at(-1).role === 'user');
 
-// There are no user accounts, so only pages served by this app may call it.
-function localOnly(req, res, next) {
-  const isWrite = !['GET', 'HEAD'].includes(req.method);
-  if (!LOCAL_HOST.test(req.headers.host ?? '') || (isWrite && req.headers['x-crepo'] !== '1')) {
-    return res.status(403).json({ error: 'This request is not allowed.' });
-  }
-  res.set({
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'no-referrer',
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
-  });
-  next();
-}
-
 function parse(schema, body) {
   const result = schema.safeParse(body);
   if (!result.success) throw new InputError('The request is not valid.');
   return result.data;
+}
+
+// Messages can quote documents, file names or server addresses, so they are not logged.
+function logError(what, error) {
+  console.error(`${what}:`, error.name, error.status ?? '', error.code ?? '');
 }
 
 function documentId(req) {
@@ -51,22 +43,48 @@ function uploadPath(req) {
   }
 }
 
-export function createApp({ library, answerChat = answer, settings = readSettings() }) {
+// Without "access", the app has no sign-in and answers on this computer only.
+export function createApp({ library, uploads, answerChat = answer, settings = readSettings(), access = null, limits = LOCAL_LIMITS }) {
+  const maxParts = Math.ceil(limits.uploadBytes / PART_BYTES);
   const app = express();
   app.disable('x-powered-by');
-  app.use(localOnly);
+  app.use(guard(access?.hosts));
   app.use(express.static(path.join(ROOT, 'public')));
 
-  app.post('/api/files', express.raw({ type: () => true, limit: MAX_UPLOAD }), async (req, res) => {
-    const filePath = uploadPath(req);
-    const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-    const files = isZip(filePath) ? unpack(filePath, body) : [{ path: filePath, data: body }];
+  if (access) app.use(signIn(access.code));
+
+  async function addFiles(filePath, body) {
+    const files = isZip(filePath) ? unpack(filePath, body, limits.unzippedBytes) : [{ path: filePath, data: body }];
     const results = [];
     for (const file of files.filter((f) => !isJunk(f.path))) results.push(await library.add(file.path, file.data));
-    res.json({ files: results });
+    return results;
+  }
+
+  // Large files arrive in parts, then POST /api/files names the upload.
+  app.put('/api/uploads/:id/:index', express.raw({ type: () => true, limit: PART_BYTES }), async (req, res) => {
+    const id = readUploadId(req.params.id);
+    const total = readCount(req.headers['x-upload-parts'], { min: 1, max: maxParts });
+    const index = readCount(req.params.index, { min: 0, max: total - 1 });
+    if (!Buffer.isBuffer(req.body)) throw new InputError('The upload is not valid.');
+    await uploads.savePart(id, index, req.body);
+    res.status(204).end();
   });
 
-  app.get('/api/settings', (req, res) => res.json(publicSettings(settings)));
+  app.post('/api/files', express.raw({ type: () => true, limit: limits.uploadBytes }), async (req, res) => {
+    const filePath = uploadPath(req);
+    if (!req.headers['x-upload-id']) {
+      return res.json({ files: await addFiles(filePath, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)) });
+    }
+    const id = readUploadId(req.headers['x-upload-id']);
+    const total = readCount(req.headers['x-upload-parts'], { min: 1, max: maxParts });
+    try {
+      res.json({ files: await addFiles(filePath, await uploads.join(id, total)) });
+    } finally {
+      await uploads.discard(id);
+    }
+  });
+
+  app.get('/api/settings', (req, res) => res.json({ ...publicSettings(settings), ...(access && { canSignOut: true }) }));
 
   app.get('/api/documents', async (req, res) => res.json({ documents: await library.list() }));
 
@@ -98,7 +116,7 @@ export function createApp({ library, answerChat = answer, settings = readSetting
   // Streams one JSON event per line.
   app.post('/api/chat', express.json({ limit: '2mb' }), async (req, res) => {
     const { messages } = parse(chatBody, req.body);
-    if (!publicSettings(settings).enabled) throw new InputError('Written answers are off. Add OPENAI_API_KEY to the .env file, then restart the app.');
+    if (!publicSettings(settings).enabled) throw new InputError('Written answers are off. Add OPENAI_API_KEY to the app\'s settings, then restart the app.');
     const abort = new AbortController();
     res.on('close', () => abort.abort());
     res.type('application/x-ndjson');
@@ -107,7 +125,7 @@ export function createApp({ library, answerChat = answer, settings = readSetting
       await answerChat({ library, messages, onEvent, signal: abort.signal, settings });
     } catch (error) {
       if (!abort.signal.aborted) {
-        console.error('Chat failed:', error);
+        logError('Chat failed', error);
         onEvent({ type: 'error', message: describeError(error) });
       }
     }
@@ -117,11 +135,15 @@ export function createApp({ library, answerChat = answer, settings = readSetting
   app.use((req, res) => res.status(404).json({ error: 'Not found.' }));
 
   app.use((error, req, res, next) => {
-    if (res.headersSent || res.destroyed) return next(error);
+    // Express's own handler would log the whole error, so a reply cut short ends here.
+    if (res.headersSent || res.destroyed) {
+      logError('Reply cut short', error);
+      return res.destroy();
+    }
     if (error instanceof InputError) return res.status(400).json({ error: error.message });
-    if (error.type === 'entity.too.large') return res.status(413).json({ error: `This file is over the ${MAX_UPLOAD} limit.` });
+    if (error.type === 'entity.too.large') return res.status(413).json({ error: `This file is over the ${limits.uploadBytes / MB} MB limit.` });
     if (error.status >= 400 && error.status < 500) return res.status(error.status).json({ error: 'The request is not valid.' });
-    console.error(error);
+    logError('Request failed', error);
     res.status(500).json({ error: 'Something went wrong on the server.' });
   });
   return app;

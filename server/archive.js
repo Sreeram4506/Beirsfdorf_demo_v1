@@ -1,13 +1,12 @@
 import { unzipSync } from 'fflate';
 import { InputError, cleanPath, extensionOf, fileName, folderOf, isJunk } from './paths.js';
 
-const MAX_UNZIPPED_BYTES = 1024 ** 3;
 const MAX_ENTRIES = 5000;
 
 const join = (...parts) => parts.filter(Boolean).join('/');
 
 // SharePoint downloads a folder as a ZIP. Returns its files with library paths.
-export function unpack(zipPath, buffer) {
+export function unpack(zipPath, buffer, maxBytes) {
   let bytes = 0;
   let count = 0;
   let entries;
@@ -17,7 +16,7 @@ export function unpack(zipPath, buffer) {
         if (name.endsWith('/') || isJunk(name)) return false;
         bytes += originalSize;
         count += 1;
-        if (bytes > MAX_UNZIPPED_BYTES || count > MAX_ENTRIES) {
+        if (bytes > maxBytes || count > MAX_ENTRIES) {
           throw new InputError('This ZIP is too large to unpack. Split it into smaller ZIPs, or upload the folder itself.');
         }
         return true;

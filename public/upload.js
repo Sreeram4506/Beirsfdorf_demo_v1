@@ -1,6 +1,7 @@
 import { $, STATUS_NOTES, count, documentLink, el, icon, request, tile } from './shared.js';
 
 const PARALLEL_UPLOADS = 3;
+const PART_BYTES = 4 * 1024 * 1024; // The same as in server/uploads.js.
 const JUNK = /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db|desktop\.ini|~\$[^/]*|\._[^/]*)(\/|$)/i;
 let busy = false;
 
@@ -21,9 +22,23 @@ async function filesInEntry(entry) {
 
 const fromInput = (input) => [...input.files].map((file) => ({ path: file.webkitRelativePath || file.name, file }));
 
+// Hosts limit the size of one request, so larger files are sent in parts.
+async function sendParts(file) {
+  const id = crypto.randomUUID();
+  const total = String(Math.ceil(file.size / PART_BYTES));
+  for (let i = 0; i < Number(total); i += 1) {
+    const body = file.slice(i * PART_BYTES, (i + 1) * PART_BYTES);
+    await request(`/api/uploads/${id}/${i}`, { method: 'PUT', body, headers: { 'x-upload-parts': total } });
+  }
+  return { 'x-upload-id': id, 'x-upload-parts': total };
+}
+
 async function sendFile({ path, file }) {
   try {
-    const res = await request('/api/files', { method: 'POST', body: file, headers: { 'x-file-path': encodeURIComponent(path) } });
+    const headers = { 'x-file-path': encodeURIComponent(path) };
+    const res = file.size > PART_BYTES
+      ? await request('/api/files', { method: 'POST', headers: { ...headers, ...await sendParts(file) } })
+      : await request('/api/files', { method: 'POST', body: file, headers });
     return (await res.json()).files;
   } catch (error) {
     return [{ path, outcome: 'error', message: error.message }];

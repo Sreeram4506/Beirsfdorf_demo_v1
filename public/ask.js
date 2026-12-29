@@ -201,13 +201,14 @@ async function ask(question) {
 const showMode = (text) => $('ask-mode').replaceChildren(icon(settings.enabled ? 'lock' : 'info'), el('span', {}, text));
 
 function modeText() {
-  if (!settings.enabled) return 'For written answers, add an OpenAI key to the .env file and restart the app.';
-  if (settings.isLocal) return `Written by ${settings.model} on this computer.`;
+  if (!settings.enabled) return 'For written answers, an OpenAI key has to be added to the app’s settings.';
+  if (settings.isLocal) return `Written by ${settings.model} on ${settings.canSignOut ? 'the server that runs Repoans' : 'this computer'}.`;
   return `Your question and matching passages are sent to ${settings.host === 'api.openai.com' ? 'OpenAI' : settings.host}.`;
 }
 
 async function loadSettings() {
   settings = await getJson('/api/settings');
+  $('sign-out').hidden = !settings.canSignOut;
   showMode(modeText());
 }
 

@@ -42,7 +42,7 @@ export async function extractLines(buffer, extension) {
     return { supported: true, lines: lines.map((text) => ({ label: '', text })) };
   }
   if (!OFFICE_TYPES.has(extension)) return { supported: false, lines: [] };
-  const parsed = await parseOffice(buffer, { fileType: extension, ocr: false });
+  const parsed = await parseOffice(buffer, { fileType: extension, ocr: false, allowRemoteAssets: false });
   const lines = parsed.content.flatMap((node, index) => toLines(node, node.type in CONTAINERS ? containerLabel(node, index) : ''));
   return { supported: true, lines: withHeadings(lines) };
 }

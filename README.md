@@ -24,9 +24,24 @@ Copy `.env.example` to `.env`.
 
 ## Limits
 
-- One user on one computer. There is no sign-in, so do not expose it to a network.
+- `npm start` has no sign-in and answers on this computer only. Do not expose it to a network.
+- One file can be up to 300 MB locally and 100 MB when hosted.
 - Reads PDF, Word, PowerPoint, Excel, OpenDocument, RTF and text files. Scans and old `.doc`, `.xls` and `.ppt` files are stored, but only their names are searchable.
 - Uploading a file to the same path replaces the earlier version.
+
+## Host on Vercel
+
+`vercel.json` serves `public/` as static files and sends `/api` to `api/index.js`.
+In the project's settings, turn on access to System Environment Variables, so the app knows its own address. Without it, every request is refused.
+
+The app answers 503 until `MONGODB_URI` and `ACCESS_CODE` are set:
+
+- `MONGODB_URI`: a hosted MongoDB, such as Atlas. Files and text are stored there, because Vercel keeps nothing on disk.
+- `ACCESS_CODE`: at least 24 random characters. Everyone signs in with this one code, so the app cannot tell people apart. Changing it signs everyone out.
+- `OPENAI_API_KEY`: optional. Use a separate key for the hosted copy.
+- `APP_HOSTS`: only for a custom domain.
+
+With a key set, each question sends OpenAI the conversation, the matching passages, and file and folder names.
 
 ## Test
 

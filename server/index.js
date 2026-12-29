@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { connect } from './database.js';
 import { openLibrary } from './library.js';
+import { openUploads } from './uploads.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const port = Number(process.env.PORT ?? 4180);
@@ -15,9 +16,9 @@ function fail(message, error) {
 const uri = process.env.MONGODB_URI || undefined;
 const localPath = path.join(process.env.CREPO_DATA ?? path.join(ROOT, 'data'), 'mongodb');
 const database = await connect({ uri, localPath }).catch((error) => fail('Could not start MongoDB.', error));
-const library = await openLibrary(database.db);
+const [library, uploads] = await Promise.all([openLibrary(database.db), openUploads(database.db)]);
 
-const server = createApp({ library }).listen(port, '127.0.0.1', async (error) => {
+const server = createApp({ library, uploads }).listen(port, '127.0.0.1', async (error) => {
   if (error) {
     await database.close();
     fail(`Could not start on port ${port}.`, error);

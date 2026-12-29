@@ -30,6 +30,7 @@ export async function request(url, options = {}) {
     throw new Error('Could not reach the app. Check that it is still running.');
   }
   if (res.ok) return res;
+  if (res.status === 401) window.dispatchEvent(new Event('signed-out'));
   const body = await res.json().catch(() => ({}));
   throw new Error(body.error ?? 'Something went wrong.');
 }
