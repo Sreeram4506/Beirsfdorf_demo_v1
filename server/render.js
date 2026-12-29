@@ -6,9 +6,10 @@ const MB = 1024 * 1024;
 // Render's free plan has 512 MB of memory and a tenth of a processor.
 const LIMITS = { uploadBytes: 10 * MB, unzippedBytes: 25 * MB, readingMs: 15 * 60 * 1000, oneAtATime: true };
 const READING = { parallelPictures: 2 };
+const MIN_CODE_LENGTH = 4; // Short enough for a demo. Use a long code before adding real files.
 const port = Number(process.env.PORT ?? 10000);
 
-const { app, close } = await startHosted(process.env, LIMITS, READING).catch((error) => {
+const { app, close } = await startHosted(process.env, LIMITS, READING, MIN_CODE_LENGTH).catch((error) => {
   console.error('Repoans could not start:', startProblem(error));
   process.exit(1);
 });

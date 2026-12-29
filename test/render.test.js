@@ -74,7 +74,22 @@ test('serves the pages, but data only after signing in', async () => {
   assert.ok(tooLarge.status === 413 || tooLarge.code === 'EPIPE' || tooLarge.code === 'ECONNRESET');
 });
 
-test('refuses to start without a database or a long access code, and says which', async () => {
+test('accepts a 4-digit code, but not one that is shorter', async () => {
+  const good = { MONGODB_URI: mongo.getUri(), RENDER_EXTERNAL_HOSTNAME: HOST };
+  const short = run({ ...good, PORT: '0', ACCESS_CODE: '123' });
+  assert.equal((await once(short.started, 'close'))[0], 1);
+  assert.match(short.read(), /ACCESS_CODE must have at least 4 characters/);
+
+  const { started, read } = run({ ...good, PORT: '0', ACCESS_CODE: '1234' });
+  while (!/is running/.test(read())) {
+    assert.equal(started.exitCode, null, read());
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
+  }
+  started.kill('SIGTERM');
+  await once(started, 'close');
+});
+
+test('refuses to start without a database or an access code, and says which', async () => {
   const good = { PORT: '0', MONGODB_URI: mongo.getUri(), ACCESS_CODE: code };
   for (const name of ['MONGODB_URI', 'ACCESS_CODE']) {
     const { started, read } = run({ ...good, [name]: '' });

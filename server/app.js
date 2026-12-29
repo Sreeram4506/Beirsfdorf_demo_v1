@@ -52,7 +52,7 @@ export function createApp({ library, uploads, answerChat = answer, settings = re
   app.use(guard(access?.hosts));
   app.use(express.static(path.join(ROOT, 'public')));
 
-  if (access) app.use(signIn(access.code));
+  if (access) app.use(signIn(access));
 
   // Servers with little memory hold one upload at a time.
   const inOrder = limits.oneAtATime ? createQueue() : (work) => work();

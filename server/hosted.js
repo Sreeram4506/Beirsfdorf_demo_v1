@@ -1,4 +1,3 @@
-import { MIN_CODE_LENGTH } from './access.js';
 import { createApp } from './app.js';
 import { readSettings } from './chat.js';
 import { connect } from './database.js';
@@ -7,6 +6,7 @@ import { createPictureReader } from './pictures.js';
 import { openUploads } from './uploads.js';
 
 const MB = 1024 * 1024;
+const MIN_CODE_LENGTH = 24;
 // A Vercel function has 2 GB of memory and holds the whole file while reading it.
 const VERCEL_LIMITS = { uploadBytes: 100 * MB, unzippedBytes: 400 * MB, readingMs: 200 * 1000 }; // Requests end after 300 seconds.
 
@@ -15,15 +15,15 @@ function readHosts(env) {
   return new Set(names.map((name) => name?.trim()).filter(Boolean));
 }
 
-export async function startHosted(env, limits = VERCEL_LIMITS, reading = {}) {
+export async function startHosted(env, limits = VERCEL_LIMITS, reading = {}, minCodeLength = MIN_CODE_LENGTH) {
   const code = (env.ACCESS_CODE ?? '').trim();
   if (!env.MONGODB_URI) throw new Error('MONGODB_URI is not set.');
-  if (code.length < MIN_CODE_LENGTH) throw new Error(`ACCESS_CODE must have at least ${MIN_CODE_LENGTH} characters.`);
+  if (code.length < minCodeLength) throw new Error(`ACCESS_CODE must have at least ${minCodeLength} characters.`);
   const database = await connect({ uri: env.MONGODB_URI });
   const settings = readSettings(env);
   try {
     const [library, uploads] = await Promise.all([openLibrary(database.db, { readPicture: createPictureReader(settings), ...reading }), openUploads(database.db)]);
-    const app = createApp({ library, uploads, settings, access: { hosts: readHosts(env), code }, limits });
+    const app = createApp({ library, uploads, settings, access: { hosts: readHosts(env), code, secret: env.MONGODB_URI }, limits });
     return { app, close: database.close };
   } catch (error) {
     await database.close();

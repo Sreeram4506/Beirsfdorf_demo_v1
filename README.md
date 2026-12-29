@@ -40,7 +40,9 @@ Copy `.env.example` to `.env`.
 2. In Render, choose **New > Blueprint**, pick the repo and the branch, and enter:
    - `MONGODB_URI`: a hosted MongoDB, such as Atlas. Allow Render's outbound addresses (**Connect > Outbound**) in Atlas.
    - `OPENAI_API_KEY`: for written answers, pictures and scans.
-3. Render creates `ACCESS_CODE`. Copy it from **Environment** to sign in, and share it privately.
+3. Render creates `ACCESS_CODE`. Copy it from **Environment** to sign in, and share it privately. For a demo you can replace it with a code of 4 or more characters. Use a long one before adding real files.
+
+After 10 wrong codes in 15 minutes, nobody can sign in until the 15 minutes pass. People already signed in are not affected.
 
 Later pushes do not deploy by themselves. Choose **Manual Deploy** in Render.
 

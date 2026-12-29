@@ -4,7 +4,8 @@ import { z } from 'zod';
 
 const COOKIE = '__Host-repoans';
 const SESSION_MS = 12 * 60 * 60 * 1000;
-export const MIN_CODE_LENGTH = 24;
+const MAX_WRONG_CODES = 10;
+const WRONG_CODES_MS = 15 * 60 * 1000;
 
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
 const signInBody = z.object({ code: z.string().min(1).max(500) });
@@ -35,10 +36,23 @@ export function guard(hosts) {
   };
 }
 
+// Counts wrong codes from everyone together, because a visitor's address can be
+// faked. While sign-in is paused, even the right code is refused.
+function createGuessLimit() {
+  let wrongCodes = [];
+  const recent = () => wrongCodes.filter((time) => time > Date.now() - WRONG_CODES_MS);
+  return {
+    isPaused: () => recent().length >= MAX_WRONG_CODES,
+    addWrong: () => { wrongCodes = [...recent(), Date.now()]; },
+  };
+}
+
 // One shared access code. Sessions are signed with it, so changing the code
-// signs everyone out.
-export function signIn(code) {
-  const sign = (expires) => createHmac('sha256', code).update(`session:${expires}`).digest('hex');
+// signs everyone out. The secret keeps a short code from being enough to forge one.
+export function signIn({ code, secret }) {
+  const key = digest(JSON.stringify([code, secret]));
+  const guesses = createGuessLimit();
+  const sign = (expires) => createHmac('sha256', key).update(`session:${expires}`).digest('hex');
   const cookieOptions = { httpOnly: true, secure: true, sameSite: 'strict', path: '/' };
 
   function isSignedIn(req) {
@@ -51,7 +65,11 @@ export function signIn(code) {
   router.post('/api/session', express.json({ limit: '2kb' }), (req, res) => {
     const body = signInBody.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: 'Enter the access code.' });
-    if (!isSame(body.data.code.trim(), code)) return res.status(401).json({ error: 'That access code is not right.' });
+    if (guesses.isPaused()) return res.status(429).json({ error: 'Too many wrong codes. Try again in 15 minutes.' });
+    if (!isSame(body.data.code.trim(), code)) {
+      guesses.addWrong();
+      return res.status(401).json({ error: 'That access code is not right.' });
+    }
     const expires = String(Date.now() + SESSION_MS);
     res.cookie(COOKIE, `${expires}.${sign(expires)}`, { ...cookieOptions, maxAge: SESSION_MS });
     res.status(204).end();
