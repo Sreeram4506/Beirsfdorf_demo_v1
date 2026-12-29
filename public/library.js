@@ -1,5 +1,5 @@
 import { documentView, matchingLines, revealMark, withQueryWords } from './document.js';
-import { $, STATUS_NOTES, count, documentLink, el, fileTile, folderLink, formatDate, formatSize, getJson, icon, postJson, request, tile } from './shared.js';
+import { $, count, documentLink, el, fileTile, folderLink, formatDate, formatSize, getJson, icon, postJson, readingNote, request, tile } from './shared.js';
 
 const openFolders = new Set();
 let latest = 0; // Ignores a slow response once the user has moved on.
@@ -83,7 +83,7 @@ function breadcrumbs(folder, documentName) {
     documentName ? el('span', {}, documentName) : el('h1', {}, links.at(-1)[0]));
 }
 
-const problemNote = (doc) => (doc.status === 'ready' ? '' : STATUS_NOTES[doc.status]);
+const problemNote = (doc) => (doc.status === 'ready' && !doc.unreadPages ? '' : readingNote(doc));
 
 function folderTable(node) {
   return el('table', { className: 'listing' },

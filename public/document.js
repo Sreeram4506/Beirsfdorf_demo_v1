@@ -1,4 +1,4 @@
-import { STATUS_NOTES, documentLink, el, formatDate, formatSize, getJson, icon } from './shared.js';
+import { documentLink, el, formatDate, formatSize, getJson, icon, readingNote } from './shared.js';
 
 const OPENS_IN_BROWSER = ['pdf', 'png', 'jpg', 'jpeg', 'txt'];
 const COMMON_WORDS = new Set('the a an and or of in on for to with was were is are not that this it its as at by from but had has study'.split(' '));
@@ -55,8 +55,9 @@ function passageBody(text, marks) {
 }
 
 function sheet(doc, { chunkId, quote }) {
-  if (doc.chunks.length === 0) return el('div', { className: 'sheet' }, el('p', { className: 'problem' }, STATUS_NOTES[doc.status]));
-  return el('div', { className: 'sheet' }, ...doc.chunks.flatMap((chunk, i) => {
+  if (doc.chunks.length === 0) return el('div', { className: 'sheet' }, el('p', { className: 'problem' }, readingNote(doc)));
+  const note = readingNote(doc);
+  return el('div', { className: 'sheet' }, ...(note ? [el('p', { className: 'alert' }, icon('info'), el('span', {}, note))] : []), ...doc.chunks.flatMap((chunk, i) => {
     const marks = chunk.id === chunkId ? linesToMark(chunk.text.split('\n'), quote) : null;
     const isNewPart = chunk.label && chunk.label !== doc.chunks[i - 1]?.label;
     return [isNewPart && el('h3', {}, chunk.label), ...passageBody(chunk.text, marks)];

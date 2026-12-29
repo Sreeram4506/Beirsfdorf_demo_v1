@@ -51,8 +51,16 @@ export function formatSize(bytes) {
   return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 }
 
+export const SCAN_NOTE = 'Read from a scan by AI. Check numbers against the original.';
+
+export function readingNote({ status, unreadPages, scanned }) {
+  if (status !== 'ready') return unreadPages ? 'Its pictures could not be read this time. Upload it again to retry.' : STATUS_NOTES[status];
+  if (unreadPages) return `${count(unreadPages, 'page')} could not be read. Upload the file again to retry.`;
+  return scanned ? SCAN_NOTE : '';
+}
+
 export const STATUS_NOTES = {
-  no_text: 'No readable text. It may be a scan.',
+  no_text: 'No readable text was found.',
   unsupported: 'This file type cannot be read. Only its name is searchable.',
   failed: 'The file could not be read. It may be damaged or password protected.',
 };

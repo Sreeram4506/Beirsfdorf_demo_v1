@@ -3,6 +3,7 @@ import { finished } from 'node:stream/promises';
 import { GridFSBucket, ObjectId } from 'mongodb';
 import { extractLines, toChunks } from './extract.js';
 import { createLock } from './lock.js';
+import { createQueue } from './queue.js';
 import { cleanPath, extensionOf, fileName, folderOf } from './paths.js';
 
 const STOPWORDS = new Set(('a an the and or of on in for to is are was were be it its this that these those what which who when where why how ' +
@@ -19,14 +20,14 @@ export function searchTerms(query) {
 
 const toDocument = ({ _id, revision, ...fields }) => ({ id: _id.toHexString(), ...fields });
 
-async function readText(buffer, extension) {
+async function readText(buffer, extension, options) {
   try {
-    const { supported, lines } = await extractLines(buffer, extension);
-    if (!supported) return { status: 'unsupported', chunks: [] };
-    return { status: lines.length > 0 ? 'ready' : 'no_text', chunks: toChunks(lines) };
+    const { supported, lines, scanned, unreadPages } = await extractLines(buffer, extension, options);
+    if (!supported) return { status: 'unsupported', chunks: [], scanned, unreadPages };
+    return { status: lines.length > 0 ? 'ready' : 'no_text', chunks: toChunks(lines), scanned, unreadPages };
   } catch (error) {
     console.error(`Could not read text from a .${extension} file:`, error.name);
-    return { status: 'failed', chunks: [] };
+    return { status: 'failed', chunks: [], scanned: false, unreadPages: 0 };
   }
 }
 
@@ -39,7 +40,9 @@ function limitPerDocument(rows) {
   });
 }
 
-export async function openLibrary(db) {
+const isFullyRead = (doc) => doc.status === 'ready' && !doc.unreadPages;
+
+export async function openLibrary(db, { readPicture = null, parallelPictures } = {}) {
   const documents = db.collection('documents');
   const chunks = db.collection('chunks');
   const files = new GridFSBucket(db, { bucketName: 'files' });
@@ -53,12 +56,8 @@ export async function openLibrary(db) {
   // Changes run one at a time, so uploads of the same file cannot collide.
   // The queue covers this instance and the lock covers any others.
   const withLock = await createLock(db);
-  let queue = Promise.resolve();
-  function inOrder(work) {
-    const result = queue.then(() => withLock(work));
-    queue = result.catch(() => {});
-    return result;
-  }
+  const inQueue = createQueue();
+  const inOrder = (work) => inQueue(() => withLock(work));
 
   async function storeFile(sha256, buffer) {
     if (await files.find({ _id: sha256 }).hasNext()) return;
@@ -72,14 +71,22 @@ export async function openLibrary(db) {
     if (await files.find({ _id: sha256 }).hasNext()) await files.delete(sha256);
   }
 
-  async function addNow(rawPath, buffer) {
+  // Reading can take minutes for a long scan, so it happens before the queue.
+  async function add(rawPath, buffer, signal) {
     const path = cleanPath(rawPath);
     const sha256 = createHash('sha256').update(buffer).digest('hex');
-    const previous = await documents.findOne({ path });
-    if (previous?.sha256 === sha256) return { ...toDocument(previous), outcome: 'unchanged' };
+    const stored = await documents.findOne({ path, sha256 });
+    if (stored && isFullyRead(stored)) return { ...toDocument(stored), outcome: 'unchanged' };
+    const reading = await readText(buffer, extensionOf(path), { readPicture, parallelPictures, signal });
+    return inOrder(() => saveNow(path, sha256, buffer, reading));
+  }
 
-    const extension = extensionOf(path);
-    const { status, chunks: parts } = await readText(buffer, extension);
+  async function saveNow(path, sha256, buffer, { status, chunks: parts, scanned, unreadPages }) {
+    const previous = await documents.findOne({ path });
+    const isSameFile = previous?.sha256 === sha256;
+    const isBetter = status === 'ready' && (previous?.status !== 'ready' || unreadPages < (previous.unreadPages ?? 0));
+    if (isSameFile && !isBetter) return { ...toDocument(previous), outcome: 'unchanged' };
+
     await storeFile(sha256, buffer);
 
     // New passages are written first. Updating "revision" then switches the
@@ -90,13 +97,14 @@ export async function openLibrary(db) {
     // Files without readable text still get one entry, so they can be found by name.
     const entries = parts.length > 0 ? parts : [{ label: '', text: '' }];
     await chunks.insertMany(entries.map(({ label, text }, position) => ({ documentId: _id, revision, position, keywords, label, text })));
-    const fields = { path, name: fileName(path), folder: folderOf(path), extension, size: buffer.length, sha256, status, uploadedAt: new Date(), revision };
+    const fields = { path, name: fileName(path), folder: folderOf(path), extension: extensionOf(path), size: buffer.length, sha256, status, scanned, unreadPages, uploadedAt: new Date(), revision };
     await documents.updateOne({ _id }, { $set: fields }, { upsert: true });
     if (previous) {
       await chunks.deleteMany({ documentId: _id, revision: { $ne: revision } });
-      await removeUnusedFile(previous.sha256);
+      if (!isSameFile) await removeUnusedFile(previous.sha256);
     }
-    return { ...toDocument({ _id, ...fields }), outcome: previous ? 'replaced' : 'added' };
+    const outcome = isSameFile ? 'reread' : previous ? 'replaced' : 'added';
+    return { ...toDocument({ _id, ...fields }), outcome };
   }
 
   async function removeNow(id) {
@@ -138,7 +146,7 @@ export async function openLibrary(db) {
       { $match: { $expr: { $eq: ['$revision', '$doc.revision'] } } },
     ]).toArray();
     return limitPerDocument(rows).slice(0, limit).map(({ _id, documentId, label, text, doc }) => ({
-      chunkId: _id.toHexString(), documentId: documentId.toHexString(), label, text, name: doc.name, path: doc.path, status: doc.status,
+      chunkId: _id.toHexString(), documentId: documentId.toHexString(), label, text, name: doc.name, path: doc.path, status: doc.status, scanned: Boolean(doc.scanned),
     }));
   }
 
@@ -154,7 +162,7 @@ export async function openLibrary(db) {
   }
 
   return {
-    add: (path, buffer) => inOrder(() => addNow(path, buffer)),
+    add,
     remove: (id) => inOrder(() => removeNow(id)),
     list,
     get,

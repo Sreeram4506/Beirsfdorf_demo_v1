@@ -7,11 +7,12 @@ import { guard, signIn } from './access.js';
 import { isZip, unpack } from './archive.js';
 import { answer, describeError, publicSettings, readSettings } from './chat.js';
 import { InputError, cleanPath, isJunk } from './paths.js';
+import { createQueue } from './queue.js';
 import { PART_BYTES, readCount, readUploadId } from './uploads.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MB = 1024 * 1024;
-const LOCAL_LIMITS = { uploadBytes: 300 * MB, unzippedBytes: 1024 * MB };
+const LOCAL_LIMITS = { uploadBytes: 300 * MB, unzippedBytes: 1024 * MB, readingMs: 60 * 60 * 1000 };
 const INLINE_TYPES = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', txt: 'text/plain; charset=utf-8' };
 
 const searchBody = z.object({ query: z.string().trim().min(1).max(500) });
@@ -53,10 +54,14 @@ export function createApp({ library, uploads, answerChat = answer, settings = re
 
   if (access) app.use(signIn(access.code));
 
+  // Servers with little memory hold one upload at a time.
+  const inOrder = limits.oneAtATime ? createQueue() : (work) => work();
+
   async function addFiles(filePath, body) {
     const files = isZip(filePath) ? unpack(filePath, body, limits.unzippedBytes) : [{ path: filePath, data: body }];
+    const signal = AbortSignal.timeout(limits.readingMs);
     const results = [];
-    for (const file of files.filter((f) => !isJunk(f.path))) results.push(await library.add(file.path, file.data));
+    for (const file of files.filter((f) => !isJunk(f.path))) results.push(await library.add(file.path, file.data, signal));
     return results;
   }
 
@@ -70,15 +75,15 @@ export function createApp({ library, uploads, answerChat = answer, settings = re
     res.status(204).end();
   });
 
-  app.post('/api/files', express.raw({ type: () => true, limit: limits.uploadBytes }), async (req, res) => {
+  app.post('/api/files', express.raw({ type: () => true, limit: access ? PART_BYTES : limits.uploadBytes }), async (req, res) => {
     const filePath = uploadPath(req);
     if (!req.headers['x-upload-id']) {
-      return res.json({ files: await addFiles(filePath, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)) });
+      return res.json({ files: await inOrder(() => addFiles(filePath, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0))) });
     }
     const id = readUploadId(req.headers['x-upload-id']);
     const total = readCount(req.headers['x-upload-parts'], { min: 1, max: maxParts });
     try {
-      res.json({ files: await addFiles(filePath, await uploads.join(id, total)) });
+      res.json({ files: await inOrder(async () => addFiles(filePath, await uploads.join(id, total))) });
     } finally {
       await uploads.discard(id);
     }

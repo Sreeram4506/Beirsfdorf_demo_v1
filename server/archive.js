@@ -30,7 +30,7 @@ export function unpack(zipPath, buffer, maxBytes) {
   const topFolders = new Set(files.map(([name]) => (name.includes('/') ? name.split('/')[0] : '')));
   const isSingleFolder = topFolders.size === 1 && !topFolders.has('');
   const wrapper = isSingleFolder ? '' : fileName(zipPath).replace(/\.zip$/i, '');
-  return files.map(([name, data]) => ({ path: cleanPath(join(folderOf(zipPath), wrapper, name)), data: Buffer.from(data) }));
+  return files.map(([name, data]) => ({ path: cleanPath(join(folderOf(zipPath), wrapper, name)), data: Buffer.from(data.buffer, data.byteOffset, data.byteLength) }));
 }
 
 export const isZip = (path) => extensionOf(path) === 'zip';

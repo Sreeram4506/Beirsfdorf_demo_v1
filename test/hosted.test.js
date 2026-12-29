@@ -224,6 +224,6 @@ test('vercel.json gives the pages the same security headers as the app', async (
   const config = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url)));
   const { headers } = await call('/api/settings');
   for (const { key, value } of config.headers.find((h) => h.source === '/(.*)').headers) {
-    if (key !== 'X-Robots-Tag') assert.equal(headers[key.toLowerCase()], value, key);
+    assert.equal(headers[key.toLowerCase()], value, key);
   }
 });

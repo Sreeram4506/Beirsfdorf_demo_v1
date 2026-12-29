@@ -16,11 +16,18 @@ export async function openUploads(db) {
   }
 
   async function join(uploadId, total) {
-    const rows = await parts.find({ uploadId }).sort({ index: 1 }).toArray();
-    if (rows.length !== total || rows.some((row, i) => row.index !== i)) {
-      throw new InputError('Part of this file did not arrive. Upload it again.');
+    const [sizes] = await parts.aggregate([
+      { $match: { uploadId, index: { $lt: total } } },
+      { $group: { _id: null, count: { $sum: 1 }, bytes: { $sum: { $binarySize: '$data' } } } },
+    ]).toArray();
+    if (sizes?.count !== total) throw new InputError('Part of this file did not arrive. Upload it again.');
+    // Copies one part at a time, so the file is never in memory twice.
+    const file = Buffer.alloc(sizes.bytes);
+    let at = 0;
+    for await (const { data } of parts.find({ uploadId }).sort({ index: 1 }).limit(total).batchSize(1)) {
+      at += Buffer.from(data.buffer.buffer, data.buffer.byteOffset, data.position).copy(file, at);
     }
-    return Buffer.concat(rows.map((row) => row.data.buffer.subarray(0, row.data.position)));
+    return file;
   }
 
   return { savePart, join, discard: (uploadId) => parts.deleteMany({ uploadId }) };

@@ -26,8 +26,27 @@ Copy `.env.example` to `.env`.
 
 - `npm start` has no sign-in and answers on this computer only. Do not expose it to a network.
 - One file can be up to 300 MB locally and 100 MB when hosted.
-- Reads PDF, Word, PowerPoint, Excel, OpenDocument, RTF and text files. Scans and old `.doc`, `.xls` and `.ppt` files are stored, but only their names are searchable.
+- Reads PDF, Word, PowerPoint, Excel, OpenDocument, RTF and text files directly.
+- With `OPENAI_API_KEY`, also reads PNG, JPG, WebP and GIF pictures, and PDF pages with little or no text of their own. A picture of each such page is sent to OpenAI. Without the key, only their names are searchable.
+- Text read from a scan can contain mistakes, so it is marked in the app. Check numbers against the original.
+- Pictures inside Word, PowerPoint and Excel files, TIFF files, and old `.doc`, `.xls` and `.ppt` files are stored but not read.
 - Uploading a file to the same path replaces the earlier version.
+
+## Host on Render
+
+`render.yaml` sets up a free web service that runs `npm run start:render`. The server always asks for the access code and keeps nothing on disk.
+
+1. Push the branch to GitHub.
+2. In Render, choose **New > Blueprint**, pick the repo and the branch, and enter:
+   - `MONGODB_URI`: a hosted MongoDB, such as Atlas. Allow Render's outbound addresses (**Connect > Outbound**) in Atlas.
+   - `OPENAI_API_KEY`: for written answers, pictures and scans.
+3. Render creates `ACCESS_CODE`. Copy it from **Environment** to sign in, and share it privately.
+
+Later pushes do not deploy by themselves. Choose **Manual Deploy** in Render.
+
+On the free plan the app sleeps after 15 minutes without visitors, and the next visit takes about a minute. To fit its 512 MB of memory, each file or ZIP can be up to 10 MB, a ZIP can unpack to 25 MB, and uploads are read one at a time. The limits are in `server/render.js`.
+
+For a custom domain, set `APP_HOSTS` to its name.
 
 ## Host on Vercel
 
@@ -41,7 +60,7 @@ The app answers 503 until `MONGODB_URI` and `ACCESS_CODE` are set:
 - `OPENAI_API_KEY`: optional. Use a separate key for the hosted copy.
 - `APP_HOSTS`: only for a custom domain.
 
-With a key set, each question sends OpenAI the conversation, the matching passages, and file and folder names.
+With a key set, each question sends OpenAI the conversation, the matching passages, and file and folder names. Uploading sends it pictures and scanned pages.
 
 ## Test
 

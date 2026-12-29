@@ -1,7 +1,11 @@
 import { parseOffice } from 'officeparser';
+import { openPdfPages, pictureToPng } from './pictures.js';
 
 const OFFICE_TYPES = new Set(['docx', 'pptx', 'xlsx', 'pdf', 'odt', 'odp', 'ods', 'rtf']);
 const TEXT_TYPES = new Set(['txt', 'csv', 'md', 'tsv']);
+const PICTURE_TYPES = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif']);
+const MIN_PAGE_TEXT = 50; // A page with fewer characters may be a scan with a stamped header.
+const MIN_GAIN = 10;
 const BLOCK_TYPES = new Set(['page', 'slide', 'sheet', 'heading', 'paragraph', 'table', 'row', 'list', 'cell']);
 const CONTAINERS = { page: 'Page', slide: 'Slide', sheet: 'Sheet' };
 
@@ -35,16 +39,71 @@ function withHeadings(lines) {
   });
 }
 
-// Returns { supported, lines: [{ label, text }] }.
-export async function extractLines(buffer, extension) {
+const pictureLines = (label, text) => text.split('\n').map(tidy).filter(Boolean).map((line) => ({ label, text: line }));
+
+// Reads pictures a few at a time. Those that fail or run out of time are null.
+async function readPictures(count, toPng, { readPicture, signal, parallelPictures = 6 }) {
+  const texts = Array(count).fill(null);
+  let next = 0;
+  async function worker() {
+    while (next < count && !signal?.aborted) {
+      const index = next;
+      next += 1;
+      try {
+        texts[index] = await readPicture(await toPng(index), signal);
+      } catch (error) {
+        console.error('Could not read a picture:', error.name, error.status ?? '');
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: parallelPictures }, worker));
+  return texts;
+}
+
+async function readImage(buffer, options) {
+  const png = await pictureToPng(buffer);
+  const [text] = await readPictures(1, () => png, options);
+  return { supported: true, lines: pictureLines('', text ?? ''), scanned: Boolean(text), unreadPages: text === null ? 1 : 0 };
+}
+
+// Replaces pages that have little or no text of their own with what the picture says.
+async function readScannedPages(buffer, pages, options) {
+  const scans = pages.filter(({ size }) => size < MIN_PAGE_TEXT);
+  if (scans.length === 0) return { lines: pages.flatMap((page) => page.lines), scanned: false, unreadPages: 0 };
+  const pdf = await openPdfPages(buffer);
+  try {
+    const texts = await readPictures(scans.length, (i) => pdf.toPng(scans[i].number), options);
+    const found = new Map(scans.map((page, i) => [page, texts[i]]).filter(([page, text]) => (text?.length ?? 0) > page.size + MIN_GAIN));
+    return {
+      lines: pages.flatMap((page) => (found.has(page) ? pictureLines(page.label, found.get(page)) : page.lines)),
+      scanned: found.size > 0,
+      unreadPages: texts.filter((text) => text === null).length,
+    };
+  } finally {
+    await pdf.close();
+  }
+}
+
+// Returns { supported, lines: [{ label, text }], scanned, unreadPages }. Pictures
+// and scanned pages are read only when "readPicture" is given.
+export async function extractLines(buffer, extension, options = {}) {
+  const plain = { supported: true, scanned: false, unreadPages: 0 };
   if (TEXT_TYPES.has(extension)) {
     const lines = buffer.toString('utf8').split(/\r?\n/).map(tidy).filter(Boolean);
-    return { supported: true, lines: lines.map((text) => ({ label: '', text })) };
+    return { ...plain, lines: lines.map((text) => ({ label: '', text })) };
   }
-  if (!OFFICE_TYPES.has(extension)) return { supported: false, lines: [] };
+  if (PICTURE_TYPES.has(extension) && options.readPicture) return readImage(buffer, options);
+  if (!OFFICE_TYPES.has(extension)) return { ...plain, supported: false, lines: [] };
   const parsed = await parseOffice(buffer, { fileType: extension, ocr: false, allowRemoteAssets: false });
-  const lines = parsed.content.flatMap((node, index) => toLines(node, node.type in CONTAINERS ? containerLabel(node, index) : ''));
-  return { supported: true, lines: withHeadings(lines) };
+  const parts = parsed.content.map((node, index) => {
+    const label = node.type in CONTAINERS ? containerLabel(node, index) : '';
+    return { label, lines: toLines(node, label), size: tidy(node.text).length, number: node.metadata?.pageNumber ?? index + 1 };
+  });
+  if (extension === 'pdf' && options.readPicture) {
+    const result = await readScannedPages(buffer, parts, options);
+    return { ...plain, ...result, lines: withHeadings(result.lines) };
+  }
+  return { ...plain, lines: withHeadings(parts.flatMap((part) => part.lines)) };
 }
 
 const CHUNK_SIZE = 1200;

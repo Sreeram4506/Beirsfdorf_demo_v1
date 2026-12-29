@@ -1,4 +1,4 @@
-import { $, STATUS_NOTES, count, documentLink, el, icon, request, tile } from './shared.js';
+import { $, count, documentLink, el, getJson, icon, readingNote, request, tile } from './shared.js';
 
 const PARALLEL_UPLOADS = 3;
 const PART_BYTES = 4 * 1024 * 1024; // The same as in server/uploads.js.
@@ -67,6 +67,7 @@ function describe(results) {
   return [
     total('added') && `${count(total('added'), 'file')} added`,
     total('replaced') && `${total('replaced')} replaced with a newer version`,
+    total('reread') && `${total('reread')} read again`,
     total('unchanged') && `${total('unchanged')} already in the library`,
     total('error') && `${total('error')} not uploaded`,
   ].filter(Boolean).join(', ') || 'No files found';
@@ -88,15 +89,15 @@ function showResults(results) {
     el('div', { className: 'actions' },
       stored && el('a', { href: '#/ask', className: 'button primary' }, 'Ask a question'),
       el('button', { type: 'button', onclick: () => showStage('ready') }, 'Add more files'))));
-  const issues = results.filter((r) => r.outcome === 'error' || r.status !== 'ready');
+  const issues = results.filter((r) => r.outcome === 'error' || r.status !== 'ready' || r.unreadPages);
   if (issues.length === 0) return;
   const allStored = issues.every((r) => r.outcome !== 'error');
   $('upload-issues').replaceChildren(el('div', { className: 'alert problem', role: 'alert' }, icon('warning'),
     el('div', {},
-      el('p', { className: 'title' }, `${count(issues.length, 'file')} ${allStored ? 'could not be read' : 'to check'}`),
+      el('p', { className: 'title' }, `${count(issues.length, 'file')} ${allStored ? 'could not be fully read' : 'to check'}`),
       el('ul', {}, ...issues.map((r) => el('li', {},
         r.id ? el('a', { href: documentLink(r.id) }, r.path) : el('span', {}, r.path),
-        el('span', {}, r.message ?? `Stored. ${STATUS_NOTES[r.status]}`)))))));
+        el('span', {}, r.message ?? `Stored. ${readingNote(r)}`)))))));
 }
 
 async function upload(gather) {
@@ -127,7 +128,14 @@ async function upload(gather) {
   }
 }
 
+async function showPrivacy() {
+  const { enabled, isLocal, host } = await getJson('/api/settings');
+  if (!enabled || isLocal) return;
+  $('upload-privacy').textContent = `Pictures and scanned pages are sent to ${host === 'api.openai.com' ? 'OpenAI' : host} to read their text. Other files are read without it.`;
+}
+
 export function startUpload() {
+  showPrivacy().catch(() => { $('upload-privacy').textContent = 'Pictures and scanned pages may be sent to an AI service to read their text.'; });
   const drop = $('drop');
   for (const [button, input] of [['pick-folder', 'folder-input'], ['pick-files', 'files-input']]) {
     $(button).addEventListener('click', () => $(input).click());
