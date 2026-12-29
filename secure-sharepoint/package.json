@@ -1,0 +1,7 @@
+{
+  "name":"repoans-secure-sharepoint","version":"0.1.0","private":true,"type":"module",
+  "engines":{"node":">=24"},
+  "scripts":{"build":"node build.mjs","start":"node --env-file-if-exists=.env serve.mjs","test":"node --test test/*.test.mjs"},
+  "dependencies":{"@azure/msal-browser":"5.32.0"},
+  "devDependencies":{"esbuild":"0.28.2"}
+}
