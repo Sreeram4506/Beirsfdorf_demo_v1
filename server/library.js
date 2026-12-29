@@ -3,7 +3,7 @@ import { finished } from 'node:stream/promises';
 import { GridFSBucket, ObjectId } from 'mongodb';
 import { extractLines, toChunks } from './extract.js';
 import { createLock } from './lock.js';
-import { createQueue } from './queue.js';
+import { createBudget, createQueue } from './queue.js';
 import { cleanPath, extensionOf, fileName, folderOf } from './paths.js';
 
 const STOPWORDS = new Set(('a an the and or of on in for to is are was were be it its this that these those what which who when where why how ' +
@@ -11,6 +11,8 @@ const STOPWORDS = new Set(('a an the and or of on in for to is are was were be i
   'show tell find give list please').split(' '));
 const MAX_CHUNKS_PER_DOCUMENT = 4;
 const MAX_TERMS = 30;
+const PARALLEL_READS = 6;
+const MAX_BATCH = 50;
 
 const tokens = (text) => String(text).toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 
@@ -40,9 +42,36 @@ function limitPerDocument(rows) {
   });
 }
 
+// Waits for everything to end, even after a failure, so no write outlives its lock.
+async function allDone(promises) {
+  const results = await Promise.allSettled(promises);
+  const failed = results.find(({ status }) => status === 'rejected');
+  if (failed) throw failed.reason;
+  return results.map(({ value }) => value);
+}
+
+// Works out what saving a file changes. Without "fields", nothing does.
+function planChange({ path, sha256, buffer, reading }, previous) {
+  const { status, chunks: parts, scanned, unreadPages } = reading;
+  const isSameFile = previous?.sha256 === sha256;
+  const isBetter = status === 'ready' && (previous?.status !== 'ready' || unreadPages < (previous.unreadPages ?? 0));
+  if (isSameFile && !isBetter) return { result: { ...toDocument(previous), outcome: 'unchanged' } };
+  const _id = previous?._id ?? new ObjectId();
+  const fields = { path, name: fileName(path), folder: folderOf(path), extension: extensionOf(path), size: buffer.length, sha256, status, scanned, unreadPages, uploadedAt: new Date(), revision: new ObjectId() };
+  const outcome = isSameFile ? 'reread' : previous ? 'replaced' : 'added';
+  return { _id, sha256, buffer, parts, fields, previous, result: { ...toDocument({ _id, ...fields }), outcome } };
+}
+
+// Files without readable text still get one entry, so they can be found by name.
+function toEntries({ _id, parts, fields: { path, revision } }) {
+  const keywords = tokens(path).join(' ');
+  const entries = parts.length > 0 ? parts : [{ label: '', text: '' }];
+  return entries.map(({ label, text }, position) => ({ documentId: _id, revision, position, keywords, label, text }));
+}
+
 const isFullyRead = (doc) => doc.status === 'ready' && !doc.unreadPages;
 
-export async function openLibrary(db, { readPicture = null, parallelPictures } = {}) {
+export async function openLibrary(db, { readPicture = null, parallelPictures = 12 } = {}) {
   const documents = db.collection('documents');
   const chunks = db.collection('chunks');
   const files = new GridFSBucket(db, { bucketName: 'files' });
@@ -53,17 +82,23 @@ export async function openLibrary(db, { readPicture = null, parallelPictures } =
     chunks.createIndex({ keywords: 'text', label: 'text', text: 'text' }, { weights: { keywords: 3, label: 2, text: 1 }, name: 'chunk_text' }),
   ]);
 
-  // Changes run one at a time, so uploads of the same file cannot collide.
+  // Changes run one at a time, so versions of the same file cannot collide.
   // The queue covers this instance and the lock covers any others.
   const withLock = await createLock(db);
   const inQueue = createQueue();
   const inOrder = (work) => inQueue(() => withLock(work));
 
-  async function storeFile(sha256, buffer) {
-    if (await files.find({ _id: sha256 }).hasNext()) return;
+  async function storeFile({ sha256, buffer }) {
     const upload = files.openUploadStreamWithId(sha256, sha256);
     upload.end(buffer);
     await finished(upload);
+  }
+
+  async function storeNewFiles(items) {
+    const bySha = new Map(items.map((item) => [item.sha256, item]));
+    const stored = await files.find({ _id: { $in: [...bySha.keys()] } }).toArray();
+    for (const { _id } of stored) bySha.delete(_id);
+    await allDone([...bySha.values()].map(storeFile));
   }
 
   async function removeUnusedFile(sha256) {
@@ -71,40 +106,71 @@ export async function openLibrary(db, { readPicture = null, parallelPictures } =
     if (await files.find({ _id: sha256 }).hasNext()) await files.delete(sha256);
   }
 
-  // Reading can take minutes for a long scan, so it happens before the queue.
-  async function add(rawPath, buffer, signal) {
-    const path = cleanPath(rawPath);
-    const sha256 = createHash('sha256').update(buffer).digest('hex');
-    const stored = await documents.findOne({ path, sha256 });
-    if (stored && isFullyRead(stored)) return { ...toDocument(stored), outcome: 'unchanged' };
-    const reading = await readText(buffer, extensionOf(path), { readPicture, parallelPictures, signal });
-    return inOrder(() => saveNow(path, sha256, buffer, reading));
+  const pictureSlots = createBudget(parallelPictures);
+  const readOptions = { readPicture, pictureSlots };
+
+  // Reading can take minutes for a long scan, so it happens before the lock.
+  async function addMany(incoming, signal) {
+    const items = incoming.map(({ path, data }) => ({ path: cleanPath(path), buffer: data, sha256: createHash('sha256').update(data).digest('hex') }));
+    const stored = new Map((await documents.find({ path: { $in: items.map((item) => item.path) } }).toArray()).map((doc) => [doc.path, doc]));
+    const run = createBudget(PARALLEL_READS);
+    return allDone(items.map((item) => run(1, async () => {
+      const known = stored.get(item.path);
+      if (known?.sha256 === item.sha256 && isFullyRead(known)) return { ...toDocument(known), outcome: 'unchanged' };
+      return save({ ...item, reading: await readText(item.buffer, extensionOf(item.path), { ...readOptions, signal }) });
+    })));
   }
 
-  async function saveNow(path, sha256, buffer, { status, chunks: parts, scanned, unreadPages }) {
-    const previous = await documents.findOne({ path });
-    const isSameFile = previous?.sha256 === sha256;
-    const isBetter = status === 'ready' && (previous?.status !== 'ready' || unreadPages < (previous.unreadPages ?? 0));
-    if (isSameFile && !isBetter) return { ...toDocument(previous), outcome: 'unchanged' };
+  // Files that are ready at the same time are saved together, because each trip
+  // to a hosted database takes time.
+  const unsaved = [];
 
-    await storeFile(sha256, buffer);
+  function save(item) {
+    const result = new Promise((resolve, reject) => { unsaved.push({ ...item, resolve, reject }); });
+    inQueue(saveWaiting);
+    return result;
+  }
 
-    // New passages are written first. Updating "revision" then switches the
-    // document over in one step, so a crash never leaves it half replaced.
-    const _id = previous?._id ?? new ObjectId();
-    const revision = new ObjectId();
-    const keywords = tokens(path).join(' ');
-    // Files without readable text still get one entry, so they can be found by name.
-    const entries = parts.length > 0 ? parts : [{ label: '', text: '' }];
-    await chunks.insertMany(entries.map(({ label, text }, position) => ({ documentId: _id, revision, position, keywords, label, text })));
-    const fields = { path, name: fileName(path), folder: folderOf(path), extension: extensionOf(path), size: buffer.length, sha256, status, scanned, unreadPages, uploadedAt: new Date(), revision };
-    await documents.updateOne({ _id }, { $set: fields }, { upsert: true });
-    if (previous) {
-      await chunks.deleteMany({ documentId: _id, revision: { $ne: revision } });
-      if (!isSameFile) await removeUnusedFile(previous.sha256);
+  // Takes one version of each path. Another version waits for the next batch.
+  function takeBatch() {
+    const paths = new Set();
+    const batch = [];
+    for (const item of unsaved.splice(0)) {
+      if (batch.length < MAX_BATCH && !paths.has(item.path)) batch.push(item);
+      else unsaved.push(item);
+      paths.add(item.path);
     }
-    const outcome = isSameFile ? 'reread' : previous ? 'replaced' : 'added';
-    return { ...toDocument({ _id, ...fields }), outcome };
+    return batch;
+  }
+
+  async function saveWaiting() {
+    const batch = takeBatch();
+    if (batch.length === 0) return;
+    try {
+      const results = await withLock(() => saveBatch(batch));
+      batch.forEach(({ resolve }, i) => resolve(results[i]));
+    } catch (error) {
+      batch.forEach(({ reject }) => reject(error));
+    }
+  }
+
+  async function saveBatch(batch) {
+    const stored = new Map((await documents.find({ path: { $in: batch.map((item) => item.path) } }).toArray()).map((doc) => [doc.path, doc]));
+    const planned = batch.map((item) => planChange(item, stored.get(item.path)));
+    const changes = planned.filter(({ fields }) => fields);
+    if (changes.length > 0) await writeChanges(changes);
+    return planned.map(({ result }) => result);
+  }
+
+  // New passages are written first. Updating "revision" then switches a
+  // document over in one step, so a crash never leaves it half replaced.
+  async function writeChanges(changes) {
+    await allDone([storeNewFiles(changes), chunks.insertMany(changes.flatMap(toEntries))]);
+    await documents.bulkWrite(changes.map(({ _id, fields }) => ({ updateOne: { filter: { _id }, update: { $set: fields }, upsert: true } })));
+    const replaced = changes.filter(({ previous }) => previous);
+    if (replaced.length === 0) return;
+    await chunks.deleteMany({ documentId: { $in: replaced.map(({ _id }) => _id) }, revision: { $nin: replaced.map(({ fields }) => fields.revision) } });
+    for (const { previous, sha256 } of replaced) if (previous.sha256 !== sha256) await removeUnusedFile(previous.sha256);
   }
 
   async function removeNow(id) {
@@ -162,7 +228,8 @@ export async function openLibrary(db, { readPicture = null, parallelPictures } =
   }
 
   return {
-    add,
+    addMany,
+    add: async (path, data, signal) => (await addMany([{ path, data }], signal))[0],
     remove: (id) => inOrder(() => removeNow(id)),
     list,
     get,

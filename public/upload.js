@@ -1,6 +1,6 @@
 import { $, count, documentLink, el, getJson, icon, readingNote, request, tile } from './shared.js';
 
-const PARALLEL_UPLOADS = 3;
+const PARALLEL_UPLOADS = 6;
 const PART_BYTES = 4 * 1024 * 1024; // The same as in server/uploads.js.
 const JUNK = /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db|desktop\.ini|~\$[^/]*|\._[^/]*)(\/|$)/i;
 let busy = false;
@@ -122,7 +122,7 @@ async function upload(gather) {
     showResults(results);
   } catch {
     showStage('ready');
-    $('upload-issues').replaceChildren(el('div', { className: 'alert problem', role: 'alert' }, icon('error'), el('span', {}, 'Those files could not be read. Try again, or use Choose folder.')));
+    $('upload-issues').replaceChildren(el('div', { className: 'alert problem', role: 'alert' }, icon('error'), el('span', {}, 'Those files could not be read. Try again, or use Choose files.')));
   } finally {
     busy = false;
   }
@@ -137,7 +137,7 @@ async function showPrivacy() {
 export function startUpload() {
   showPrivacy().catch(() => { $('upload-privacy').textContent = 'Pictures and scanned pages may be sent to an AI service to read their text.'; });
   const drop = $('drop');
-  for (const [button, input] of [['pick-folder', 'folder-input'], ['pick-files', 'files-input']]) {
+  for (const [button, input] of [['pick-files', 'files-input'], ['pick-folder', 'folder-input'], ['pick-zip', 'zip-input']]) {
     $(button).addEventListener('click', () => $(input).click());
     $(input).addEventListener('change', () => {
       const items = fromInput($(input));

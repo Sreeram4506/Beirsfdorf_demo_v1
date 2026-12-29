@@ -46,7 +46,7 @@ After 10 wrong codes in 15 minutes, nobody can sign in until the 15 minutes pass
 
 Later pushes do not deploy by themselves. Choose **Manual Deploy** in Render.
 
-On the free plan the app sleeps after 15 minutes without visitors, and the next visit takes about a minute. To fit its 512 MB of memory, each file or ZIP can be up to 10 MB, a ZIP can unpack to 25 MB, and uploads are read one at a time. The limits are in `server/render.js`.
+On the free plan the app sleeps after 15 minutes without visitors, and the next visit takes about a minute. To fit its 512 MB of memory, each file or ZIP can be up to 10 MB, a ZIP can unpack to 25 MB, and only a few small files are open at once. The limits are in `server/render.js`.
 
 For a custom domain, set `APP_HOSTS` to its name.
 

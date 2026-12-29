@@ -28,6 +28,14 @@ export function createPictureReader(settings) {
   };
 }
 
+// Shrinking the canvas frees its memory now, not at some later clean-up.
+function finish(canvas) {
+  const png = canvas.toBuffer('image/png');
+  canvas.width = 1;
+  canvas.height = 1;
+  return png;
+}
+
 // Redrawing checks that the file really is a picture, and drops hidden details
 // such as where a photo was taken.
 export async function pictureToPng(buffer) {
@@ -38,7 +46,7 @@ export async function pictureToPng(buffer) {
   context.fillStyle = '#fff';
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toBuffer('image/png');
+  return finish(canvas);
 }
 
 // Draws PDF pages the way a reader would see them, so rotated and tiled scans work.
@@ -54,7 +62,7 @@ export async function openPdfPages(buffer) {
     const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
     await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport }).promise;
     page.cleanup();
-    return canvas.toBuffer('image/png');
+    return finish(canvas);
   }
   return { toPng, close: () => task.destroy() };
 }

@@ -1,5 +1,6 @@
 import { parseOffice } from 'officeparser';
 import { openPdfPages, pictureToPng } from './pictures.js';
+import { createQueue } from './queue.js';
 
 const OFFICE_TYPES = new Set(['docx', 'pptx', 'xlsx', 'pdf', 'odt', 'odp', 'ods', 'rtf']);
 const TEXT_TYPES = new Set(['txt', 'csv', 'md', 'tsv']);
@@ -41,27 +42,24 @@ function withHeadings(lines) {
 
 const pictureLines = (label, text) => text.split('\n').map(tidy).filter(Boolean).map((line) => ({ label, text: line }));
 
-// Reads pictures a few at a time. Those that fail or run out of time are null.
-async function readPictures(count, toPng, { readPicture, signal, parallelPictures = 6 }) {
-  const texts = Array(count).fill(null);
-  let next = 0;
-  async function worker() {
-    while (next < count && !signal?.aborted) {
-      const index = next;
-      next += 1;
-      try {
-        texts[index] = await readPicture(await toPng(index), signal);
-      } catch (error) {
-        console.error('Could not read a picture:', error.name, error.status ?? '');
-      }
+const inDrawingOrder = createQueue(); // A drawn page takes a lot of memory.
+
+// Reads pictures side by side, as far as "pictureSlots" allows. Those that fail
+// or run out of time are null.
+function readPictures(count, toPng, { readPicture, signal, pictureSlots }) {
+  return Promise.all(Array.from({ length: count }, (_, index) => pictureSlots(1, async () => {
+    if (signal?.aborted) return null;
+    try {
+      return await readPicture(await inDrawingOrder(() => toPng(index)), signal);
+    } catch (error) {
+      console.error('Could not read a picture:', error.name, error.status ?? '');
+      return null;
     }
-  }
-  await Promise.all(Array.from({ length: parallelPictures }, worker));
-  return texts;
+  })));
 }
 
 async function readImage(buffer, options) {
-  const png = await pictureToPng(buffer);
+  const png = await inDrawingOrder(() => pictureToPng(buffer));
   const [text] = await readPictures(1, () => png, options);
   return { supported: true, lines: pictureLines('', text ?? ''), scanned: Boolean(text), unreadPages: text === null ? 1 : 0 };
 }

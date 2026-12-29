@@ -7,7 +7,7 @@ import { guard, signIn } from './access.js';
 import { isZip, unpack } from './archive.js';
 import { answer, describeError, publicSettings, readSettings } from './chat.js';
 import { InputError, cleanPath, isJunk } from './paths.js';
-import { createQueue } from './queue.js';
+import { createBudget } from './queue.js';
 import { PART_BYTES, readCount, readUploadId } from './uploads.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -54,15 +54,13 @@ export function createApp({ library, uploads, answerChat = answer, settings = re
 
   if (access) app.use(signIn(access));
 
-  // Servers with little memory hold one upload at a time.
-  const inOrder = limits.oneAtATime ? createQueue() : (work) => work();
+  // Servers with little memory open small files side by side and large ones alone.
+  const run = limits.openBytes ? createBudget(limits.openBytes) : (cost, work) => work();
+  const costOf = (filePath, bytes) => (isZip(filePath) ? Infinity : Math.max(bytes * 2, MB));
 
   async function addFiles(filePath, body) {
     const files = isZip(filePath) ? unpack(filePath, body, limits.unzippedBytes) : [{ path: filePath, data: body }];
-    const signal = AbortSignal.timeout(limits.readingMs);
-    const results = [];
-    for (const file of files.filter((f) => !isJunk(f.path))) results.push(await library.add(file.path, file.data, signal));
-    return results;
+    return library.addMany(files.filter((file) => !isJunk(file.path)), AbortSignal.timeout(limits.readingMs));
   }
 
   // Large files arrive in parts, then POST /api/files names the upload.
@@ -78,12 +76,13 @@ export function createApp({ library, uploads, answerChat = answer, settings = re
   app.post('/api/files', express.raw({ type: () => true, limit: access ? PART_BYTES : limits.uploadBytes }), async (req, res) => {
     const filePath = uploadPath(req);
     if (!req.headers['x-upload-id']) {
-      return res.json({ files: await inOrder(() => addFiles(filePath, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0))) });
+      const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      return res.json({ files: await run(costOf(filePath, body.length), () => addFiles(filePath, body)) });
     }
     const id = readUploadId(req.headers['x-upload-id']);
     const total = readCount(req.headers['x-upload-parts'], { min: 1, max: maxParts });
     try {
-      res.json({ files: await inOrder(async () => addFiles(filePath, await uploads.join(id, total))) });
+      res.json({ files: await run(costOf(filePath, total * PART_BYTES), async () => addFiles(filePath, await uploads.join(id, total))) });
     } finally {
       await uploads.discard(id);
     }

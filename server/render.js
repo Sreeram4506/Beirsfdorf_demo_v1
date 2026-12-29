@@ -4,8 +4,8 @@ import { startHosted, startProblem } from './hosted.js';
 
 const MB = 1024 * 1024;
 // Render's free plan has 512 MB of memory and a tenth of a processor.
-const LIMITS = { uploadBytes: 10 * MB, unzippedBytes: 25 * MB, readingMs: 15 * 60 * 1000, oneAtATime: true };
-const READING = { parallelPictures: 2 };
+const LIMITS = { uploadBytes: 10 * MB, unzippedBytes: 25 * MB, readingMs: 15 * 60 * 1000, openBytes: 6 * MB };
+const READING = { parallelPictures: 6 };
 const MIN_CODE_LENGTH = 4; // Short enough for a demo. Use a long code before adding real files.
 const port = Number(process.env.PORT ?? 10000);
 
