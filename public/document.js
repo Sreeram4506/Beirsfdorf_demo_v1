@@ -1,4 +1,4 @@
-import { documentLink, el, formatDate, formatSize, getJson, icon, readingNote } from './shared.js';
+import { dateLabel, documentLink, el, formatDate, formatSize, getJson, icon, readingNote } from './shared.js';
 
 const OPENS_IN_BROWSER = ['pdf', 'png', 'jpg', 'jpeg', 'txt'];
 const COMMON_WORDS = new Set('the a an and or of in on for to with was were is are not that this it its as at by from but had has study'.split(' '));
@@ -72,12 +72,13 @@ export async function documentView(id, { chunkId, quote, onClose, onDelete } = {
       el('div', { className: 'document-title' },
         el('h2', {}, doc.name),
         onClose && el('button', { type: 'button', className: 'icon-button', ariaLabel: 'Close source document', onclick: onClose }, icon('close'))),
-      el('p', { className: 'mono' }, [onClose && doc.folder.replaceAll('/', ' / '), formatSize(doc.size), `Added ${formatDate(doc.uploadedAt)}`].filter(Boolean).join(' · ')),
+      el('p', { className: 'mono' }, [onClose && doc.folder.replaceAll('/', ' / '), formatSize(doc.size), `${dateLabel(doc)} ${formatDate(doc.uploadedAt)}`].filter(Boolean).join(' · ')),
       el('div', { className: 'tools' },
-        OPENS_IN_BROWSER.includes(doc.extension) && el('a', { className: 'button', href: file, target: '_blank' }, icon('open_in_new'), 'Open original'),
+        doc.webUrl && el('a', { className: 'button', href: doc.webUrl, target: '_blank', rel: 'noopener noreferrer' }, icon('open_in_new'), 'Open in SharePoint'),
+        !doc.webUrl && OPENS_IN_BROWSER.includes(doc.extension) && el('a', { className: 'button', href: file, target: '_blank' }, icon('open_in_new'), 'Open original'),
         el('a', { className: 'button', href: `${file}?download=1` }, icon('download'), 'Download'),
         onClose && el('a', { className: 'button', href: documentLink(doc.id, chunkId) }, icon('folder'), 'Show in library'),
-        onDelete && el('button', { type: 'button', className: 'delete', onclick: () => onDelete(doc) }, icon('delete'), 'Delete')),
+        onDelete && !doc.webUrl && el('button', { type: 'button', className: 'delete', onclick: () => onDelete(doc) }, icon('delete'), 'Delete')),
       doc.copies.length > 0 && el('p', { className: 'copies' }, 'Also stored at ',
         ...doc.copies.flatMap((copy, i) => [i > 0 ? ', ' : '', el('a', { href: documentLink(copy.id) }, copy.path)]))),
     sheet(doc, { chunkId, quote }));

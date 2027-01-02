@@ -9,3 +9,5 @@ screens
 claim-check-demo
 test
 *.md
+deploy
+Dockerfile

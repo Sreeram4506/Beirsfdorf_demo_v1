@@ -30,8 +30,8 @@ export async function request(url, options = {}) {
     throw new Error('Could not reach the app. Check that it is still running.');
   }
   if (res.ok) return res;
-  if (res.status === 401) window.dispatchEvent(new Event('signed-out'));
   const body = await res.json().catch(() => ({}));
+  if (res.status === 401) window.dispatchEvent(new CustomEvent('signed-out', { detail: body.signInUrl }));
   throw new Error(body.error ?? 'Something went wrong.');
 }
 
@@ -53,14 +53,19 @@ export function formatSize(bytes) {
 
 export const SCAN_NOTE = 'Read from a scan. Check numbers against the original.';
 
-export function readingNote({ status, unreadPages, scanned }) {
-  if (status !== 'ready') return unreadPages ? 'Its pictures could not be read this time. Upload it again to retry.' : STATUS_NOTES[status];
-  if (unreadPages) return `${count(unreadPages, 'page')} could not be read. Upload the file again to retry.`;
+// Files from SharePoint have a web address there. Uploaded ones do not.
+export const dateLabel = (doc) => (doc.webUrl ? 'Modified' : 'Added');
+
+export function readingNote({ status, unreadPages, scanned, webUrl }) {
+  const retry = webUrl ? '' : ' Upload the file again to retry.';
+  if (status !== 'ready') return unreadPages ? `Its pictures could not be read.${retry}` : STATUS_NOTES[status];
+  if (unreadPages) return `${count(unreadPages, 'page')} could not be read.${retry}`;
   return scanned ? SCAN_NOTE : '';
 }
 
 export const STATUS_NOTES = {
   no_text: 'No readable text was found.',
   unsupported: 'This file type cannot be read. Only its name is searchable.',
+  too_large: 'This file is too large to read. Only its name is searchable.',
   failed: 'The file could not be read. It may be damaged or password protected.',
 };

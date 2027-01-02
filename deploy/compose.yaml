@@ -1,0 +1,81 @@
+# The whole private version on one GPU server. Read deploy/README.md first.
+# "inside" has no way out, so the database and the models cannot reach the internet.
+name: repoans
+
+x-model: &model
+  image: vllm/vllm-openai:${VLLM_VERSION:-v0.32.0}
+  networks: [inside]
+  volumes: ["models:/root/.cache/huggingface:ro"]
+  environment: { HF_HUB_OFFLINE: "1", VLLM_NO_USAGE_STATS: "1", DO_NOT_TRACK: "1" }
+  ipc: host
+  restart: unless-stopped
+  deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }] } } }
+
+services:
+  web:
+    image: caddy:2
+    ports: ["443:443"]
+    networks: [outside]
+    environment: { APP_HOST: "${APP_HOST:?Set APP_HOST}" }
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "./certificates:/certificates:ro"]
+    depends_on: [app]
+    restart: unless-stopped
+
+  app:
+    build: { context: .. }
+    networks: [inside, outside]
+    env_file: private.env
+    environment:
+      APP_URL: https://${APP_HOST}
+      ENTRA_CLIENT_SECRET_FILE: /run/secrets/entra_client_secret
+      MONGODB_URI_FILE: /run/secrets/mongodb_uri
+      LLM_URL: http://llm:8000/v1
+      LLM_MODEL: ${LLM_MODEL:-Qwen/Qwen3-14B}
+      VISION_URL: http://vision:8000/v1
+      VISION_MODEL: ${VISION_MODEL:-Qwen/Qwen3-VL-8B-Instruct}
+      EMBED_URL: http://embed:8000/v1
+      EMBED_MODEL: BAAI/bge-m3
+      RERANK_URL: http://rerank:8000/v1
+      RERANK_MODEL: BAAI/bge-reranker-v2-m3
+    secrets: [entra_client_secret, mongodb_uri]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on: [database, llm, vision, embed, rerank]
+    restart: unless-stopped
+
+  database:
+    image: mongo:8.0
+    networks: [inside]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: repoans
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongodb_password
+    secrets: [mongodb_password]
+    volumes: ["database:/data/db"]
+    restart: unless-stopped
+
+  # Each share is the part of the GPU's memory a model may use. Together they must stay below 1.
+  llm:
+    <<: *model
+    command: ["--model", "${LLM_MODEL:-Qwen/Qwen3-14B}", "--max-model-len", "32768", "--gpu-memory-utilization", "${LLM_SHARE:-0.5}", "--enable-auto-tool-choice", "--tool-call-parser", "hermes", "--reasoning-parser", "qwen3"]
+  vision:
+    <<: *model
+    command: ["--model", "${VISION_MODEL:-Qwen/Qwen3-VL-8B-Instruct}", "--max-model-len", "16384", "--gpu-memory-utilization", "${VISION_SHARE:-0.3}"]
+  embed:
+    <<: *model
+    command: ["--model", "BAAI/bge-m3", "--runner", "pooling", "--gpu-memory-utilization", "${EMBED_SHARE:-0.05}"]
+  rerank:
+    <<: *model
+    command: ["--model", "BAAI/bge-reranker-v2-m3", "--runner", "pooling", "--gpu-memory-utilization", "${RERANK_SHARE:-0.05}"]
+
+networks:
+  inside: { internal: true }
+  outside: {}
+volumes:
+  database: {}
+  models: { name: repoans-models }
+secrets:
+  entra_client_secret: { file: ./secrets/entra_client_secret }
+  mongodb_password: { file: ./secrets/mongodb_password }
+  mongodb_uri: { file: ./secrets/mongodb_uri }

@@ -1,5 +1,5 @@
 import { documentView, matchingLines, revealMark, withQueryWords } from './document.js';
-import { $, count, documentLink, el, fileTile, folderLink, formatDate, formatSize, getJson, icon, postJson, readingNote, request, tile } from './shared.js';
+import { $, count, dateLabel, documentLink, el, fileTile, folderLink, formatDate, formatSize, getJson, icon, postJson, readingNote, request, tile } from './shared.js';
 
 const openFolders = new Set();
 let latest = 0; // Ignores a slow response once the user has moved on.
@@ -87,7 +87,7 @@ const problemNote = (doc) => (doc.status === 'ready' && !doc.unreadPages ? '' : 
 
 function folderTable(node) {
   return el('table', { className: 'listing' },
-    el('thead', {}, el('tr', {}, ...['Name', 'Size', 'Added'].map((title) => el('th', { scope: 'col' }, title)))),
+    el('thead', {}, el('tr', {}, ...['Name', 'Size', node.files.length > 0 ? dateLabel(node.files[0]) : 'Added'].map((title) => el('th', { scope: 'col' }, title)))),
     el('tbody', {},
       ...[...node.folders.values()].map((child) => el('tr', {},
         el('td', {}, el('a', { href: folderLink(child.path) }, tile('folder'), el('span', {}, child.name))),
@@ -97,10 +97,14 @@ function folderTable(node) {
         el('td', {}, formatSize(doc.size)), el('td', {}, formatDate(doc.uploadedAt))))));
 }
 
-const emptyLibrary = () => el('div', { className: 'card empty' }, tile('folder_open'),
+const noSharePointFiles = () => el('div', { className: 'card empty' }, tile('folder_open'),
+  el('h1', {}, 'No files to show'),
+  el('p', {}, 'Files appear here once they are read from SharePoint, if your account can open them there.'));
+
+const emptyLibrary = () => (document.body.classList.contains('from-sharepoint') ? noSharePointFiles() : el('div', { className: 'card empty' }, tile('folder_open'),
   el('h1', {}, 'Your library is empty'),
   el('p', {}, 'Add a folder of studies to browse it here and ask questions about it.'),
-  el('a', { className: 'button primary', href: '#/upload' }, icon('upload_file'), 'Add files'));
+  el('a', { className: 'button primary', href: '#/upload' }, icon('upload_file'), 'Add files')));
 
 export function showFolder(folder) {
   return show(async () => {

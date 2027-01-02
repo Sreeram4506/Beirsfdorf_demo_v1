@@ -67,3 +67,7 @@ With a key set, each question sends OpenAI the conversation, the matching passag
 ## Test
 
     npm test
+
+## Private version
+
+[deploy/README.md](deploy/README.md) covers the version for a company's own server: Microsoft sign-in, files read from SharePoint, and self-hosted models instead of OpenAI.

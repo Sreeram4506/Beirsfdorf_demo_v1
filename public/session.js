@@ -1,14 +1,29 @@
 import { $, postJson, request } from './shared.js';
 
-function showSignIn() {
+const PROBLEMS = {
+  failed: 'The sign-in did not work. Try again.',
+  'no-access': 'Your account does not have access to Repoans. Ask your IT team to add you.',
+};
+let signInUrl = null; // Set when people sign in with Microsoft instead of a code.
+
+function showSignIn(event) {
   if (document.body.classList.contains('signed-out')) return;
   document.body.classList.add('signed-out');
   $('sign-in').hidden = false;
-  $('access-code').focus();
+  signInUrl = event.detail ?? null;
+  if (!signInUrl) return $('access-code').focus();
+  document.querySelector('label[for="access-code"]').hidden = true;
+  $('access-code').hidden = true;
+  $('access-code').required = false;
+  const button = $('sign-in-form').querySelector('button');
+  button.textContent = 'Sign in with Microsoft';
+  button.focus();
+  $('sign-in-error').textContent = PROBLEMS[new URLSearchParams(location.search).get('signin')] ?? '';
 }
 
 async function signIn(event) {
   event.preventDefault();
+  if (signInUrl) return location.assign(signInUrl);
   const button = $('sign-in-form').querySelector('button');
   button.disabled = true;
   $('sign-in-error').textContent = '';

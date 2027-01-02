@@ -1,11 +1,14 @@
 import OpenAI from 'openai';
 import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems';
 import { z } from 'zod';
+import { chatRound } from './chat-completions.js';
 
 const DEFAULT_MODEL = 'gpt-6.2-sol';
 const MAX_TOOL_ROUNDS = 8;
 const PASSAGES_PER_SEARCH = 12;
 const MAX_LISTED = 500;
+// A self-hosted model has less room than OpenAI's, so it gets less at a time.
+const LOCAL = { rounds: 5, passages: 8, listed: 150, history: 7 };
 
 const INSTRUCTIONS = `You answer questions for a clinical affairs team about the documents in their library: study reports, claims substantiation documents (CSDs), project files and literature.
 
@@ -50,7 +53,7 @@ export function readSettings(env = process.env) {
 // The page only needs to know whether written answers are on, not which service writes them.
 export const publicSettings = ({ apiKey }) => ({ enabled: Boolean(apiKey) });
 
-function createTools(library, onEvent) {
+function createTools(library, onEvent, { passages = PASSAGES_PER_SEARCH, listed = MAX_LISTED } = {}) {
   const numbers = new Map(); // passage id -> number, shared by every search in this answer
 
   function numberOf(hit) {
@@ -61,7 +64,7 @@ function createTools(library, onEvent) {
   async function searchDocuments(input) {
     const { query } = searchInput.parse(input);
     onEvent({ type: 'searching', query });
-    const hits = (await library.search(query, PASSAGES_PER_SEARCH)).map((hit) => ({ ...hit, number: numberOf(hit) }));
+    const hits = (await library.search(query, passages)).map((hit) => ({ ...hit, number: numberOf(hit) }));
     if (hits.length === 0) return 'No passages matched. Try other words, or list_documents to see what exists.';
     onEvent({ type: 'sources', sources: hits.map(({ number, documentId, chunkId, name, path, label }) => ({ number, documentId, chunkId, name, path, label })) });
     return JSON.stringify(hits.map(({ number, path, label, text, scanned }) => ({
@@ -76,8 +79,8 @@ function createTools(library, onEvent) {
     const prefix = folder.replace(/\/+$/, '').toLowerCase();
     const docs = (await library.list()).filter((d) => !prefix || d.path.toLowerCase().startsWith(`${prefix}/`));
     if (docs.length === 0) return 'No documents found there.';
-    const note = docs.length > MAX_LISTED ? `\n(${docs.length - MAX_LISTED} more not shown)` : '';
-    return docs.slice(0, MAX_LISTED).map((d) => `${d.path}${d.status === 'ready' ? '' : ' (text not readable)'}`).join('\n') + note;
+    const note = docs.length > listed ? `\n(${docs.length - listed} more not shown)` : '';
+    return docs.slice(0, listed).map((d) => `${d.path}${d.status === 'ready' ? '' : ' (text not readable)'}`).join('\n') + note;
   }
 
   const handlers = { search_documents: searchDocuments, list_documents: listDocuments };
@@ -102,8 +105,26 @@ async function relay(stream, onEvent) {
   throw new Error('The answer ended early.');
 }
 
+const CUT_OFF = { type: 'error', message: 'The answer was cut off. Ask a narrower question.' };
+const TOO_LONG = { type: 'error', message: 'The search took too many steps. Ask a narrower question.' };
+
+async function answerLocally({ client, library, messages, onEvent, signal, settings }) {
+  const runTool = createTools(library, onEvent, LOCAL);
+  let conversation = messages.slice(-LOCAL.history); // An odd number, so it starts with a question.
+  for (let round = 0; round < LOCAL.rounds; round += 1) {
+    const { isCut, calls, message } = await chatRound({ client, settings, instructions: INSTRUCTIONS, tools: TOOLS, messages: conversation, mustSearch: round === 0, onEvent, signal });
+    if (isCut) return onEvent(CUT_OFF);
+    if (calls.length === 0) return undefined;
+    const outputs = await Promise.all(calls.map(async (call) => ({ role: 'tool', tool_call_id: call.id, content: await runTool(call) })));
+    conversation = [...conversation, message, ...outputs];
+  }
+  return onEvent(TOO_LONG);
+}
+
 export async function answer({ library, messages, onEvent, signal, settings = readSettings() }) {
-  const client = new OpenAI({ apiKey: settings.apiKey, baseURL: settings.baseURL });
+  // A private model server must not pass questions on to another address.
+  const client = new OpenAI({ apiKey: settings.apiKey, baseURL: settings.baseURL, ...(settings.api === 'chat' && { fetchOptions: { redirect: 'error' } }) });
+  if (settings.api === 'chat') return answerLocally({ client, library, messages, onEvent, signal, settings });
   const runTool = createTools(library, onEvent);
   // Nothing is stored by the provider for later retrieval, so reasoning is carried along encrypted.
   const privacy = settings.baseURL ? { store: false } : { store: false, include: ['reasoning.encrypted_content'] };
@@ -111,17 +132,18 @@ export async function answer({ library, messages, onEvent, signal, settings = re
   for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
     const stream = await client.responses.create({ model: settings.model, instructions: INSTRUCTIONS, tools: TOOLS, input, stream: true, ...privacy }, { signal });
     const response = await relay(stream, onEvent);
-    if (response.status === 'incomplete') return onEvent({ type: 'error', message: 'The answer was cut off. Ask a narrower question.' });
+    if (response.status === 'incomplete') return onEvent(CUT_OFF);
     const calls = response.output.filter((item) => item.type === 'function_call');
     if (calls.length === 0) return undefined;
     const outputs = await Promise.all(calls.map(async (call) => ({ type: 'function_call_output', call_id: call.call_id, output: await runTool(call) })));
     input = [...input, ...toResponseInputItems(response.output), ...outputs];
   }
-  return onEvent({ type: 'error', message: 'The search took too many steps. Ask a narrower question.' });
+  return onEvent(TOO_LONG);
 }
 
 // Shown to users, so it never names the service. The server log has the error's name, status and code.
 export function describeError(error) {
+  if (error.userMessage) return error.userMessage;
   if (error instanceof OpenAI.AuthenticationError || error instanceof OpenAI.NotFoundError || error instanceof OpenAI.PermissionDeniedError) return 'Written answers are not set up correctly. Ask the person who manages Repoans to check its settings.';
   if (error.code === 'insufficient_quota') return 'Written answers have reached their usage limit. Ask the person who manages Repoans to check the account.';
   if (error instanceof OpenAI.RateLimitError) return 'Too many questions are being answered right now. Wait a minute and try again.';

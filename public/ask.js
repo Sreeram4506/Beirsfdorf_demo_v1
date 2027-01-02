@@ -206,6 +206,7 @@ function showMode(text) {
 async function loadSettings() {
   settings = await getJson('/api/settings');
   $('sign-out').hidden = !settings.canSignOut;
+  document.body.classList.toggle('from-sharepoint', Boolean(settings.fromSharePoint));
   showMode(settings.enabled ? '' : 'Written answers are off. Questions show the best matching passages.');
 }
 
@@ -222,8 +223,8 @@ async function welcome() {
   $('ask-log').replaceChildren(el('div', { className: isEmpty ? 'welcome card empty' : 'welcome' },
     tile(isEmpty ? 'folder_open' : 'menu_book'),
     el('h1', {}, 'What are you looking for?'),
-    isEmpty && el('p', {}, 'Your library is empty. Add study files first, then ask about them here.'),
-    isEmpty && el('a', { className: 'button primary', href: '#/upload' }, icon('upload_file'), 'Add files')));
+    isEmpty && el('p', {}, settings.fromSharePoint ? 'There are no files to ask about yet. They appear once they are read from SharePoint, if your account can open them there.' : 'Your library is empty. Add study files first, then ask about them here.'),
+    isEmpty && !settings.fromSharePoint && el('a', { className: 'button primary', href: '#/upload' }, icon('upload_file'), 'Add files')));
   if (sideBySide.matches && !isEmpty && !$('ask').hidden) $('ask-input').focus();
 }
 
@@ -261,6 +262,6 @@ export function startAsk() {
     ask(question);
   });
   setStarted(false);
-  loadSettings().catch((error) => { showMode(error.message); });
+  loadSettings().then(showAsk).catch((error) => { showMode(error.message); });
   setRunning(null);
 }
